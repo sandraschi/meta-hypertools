@@ -140,3 +140,7 @@ discovery_result.json
 justfile.bak*
 
 reports/
+
+# editor and agent backup files
+*.bak-*
+*.bak_*
