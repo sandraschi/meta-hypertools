@@ -1,0 +1,31 @@
+# Runtime environment of the .mcpb bundle: Claude Desktop launches
+# `uv run --directory <bundle> python -m meta_mcp.mcp_server`, and uv installs
+# these on first start. The code itself comes from <bundle>/src (PYTHONPATH),
+# so this project is not built or installed (BUG-110).
+# Keep in step with [project].dependencies in the repo-root pyproject.toml.
+[project]
+name = "meta_mcp-bundle"
+version = "0.5.1"
+# Capped below 3.14: lupa<2.6 has no 3.14 wheels, and building it from source
+# needs a C toolchain a user's machine does not have.
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "fastmcp[tasks]>=3.4.4,<4",
+    "fastapi",
+    "uvicorn",
+    "watchfiles",
+    "jinja2",
+    "pydantic-settings",
+    "python-multipart",
+    "structlog",
+    "toml",
+    "tomli",
+    "aiohttp",
+    "aiofiles",
+    "httpx>=0.27.0",
+    "lupa<2.6",
+    "prefab-ui>=0.14.0",
+]
+
+[tool.uv]
+package = false

@@ -176,11 +176,16 @@ def create_fastapi_app():
 app = create_fastapi_app()
 
 
+def default_port(environ) -> int:
+    """HTTP port: fleet-wide MCP_PORT, then PORT, then 10718."""
+    return int(environ.get("MCP_PORT") or environ.get("PORT") or "10718")
+
+
 def main():
     """Main entry point for the web server."""
     # Default configuration
     host = os.getenv("HOST", "127.0.0.1")
-    port = int(os.getenv("PORT", "10718"))
+    port = default_port(os.environ)
 
     # Allow command line override
     if len(sys.argv) > 1:

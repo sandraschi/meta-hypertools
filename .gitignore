@@ -100,7 +100,6 @@ mcpb/requirements.txt
 mcpb/README.md
 mcpb/CHANGELOG.md
 mcpb/LICENSE
-mcpb/pyproject.toml
 
 # Web Development
 .parcel-cache/
