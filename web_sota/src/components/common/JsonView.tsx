@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 type Mode = "pretty" | "raw";
 const MODE_KEY = "metamcp_jsonview_mode";

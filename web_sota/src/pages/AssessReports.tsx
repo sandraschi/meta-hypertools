@@ -311,9 +311,7 @@ export function AssessReportsPage() {
                 )}
                 <span className="text-sm font-medium text-slate-200">{entry.repo}</span>
                 {score != null && (
-                  <span
-                    className={`text-xs px-2 py-0.5 rounded font-medium ${scoreBadge(score)}`}
-                  >
+                  <span className={`text-xs px-2 py-0.5 rounded font-medium ${scoreBadge(score)}`}>
                     {score}/100
                   </span>
                 )}

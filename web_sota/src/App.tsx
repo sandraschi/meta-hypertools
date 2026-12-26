@@ -5,8 +5,8 @@ import { AppsHub } from "./components/AppsHub";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Layout } from "./components/layout/Layout";
 import { HelpModal } from "./components/modals/HelpModal";
-import { useZoom } from "./hooks/useZoom";
 import { LoggerModal } from "./components/modals/LoggerModal";
+import { useZoom } from "./hooks/useZoom";
 
 import { AboutPage } from "./pages/About";
 import { AgentHubPage } from "./pages/AgentHub";

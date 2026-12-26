@@ -17,7 +17,7 @@ describe("BuildersPage", () => {
   it("renders Spec Kit (SDD) card", () => {
     render(<BuildersPage />);
     expect(screen.getByText("Spec Kit (SDD)")).toBeInTheDocument();
-    expect(screen.getByText(/GitHub Spec-Driven Development/)).toBeInTheDocument();
+    expect(screen.getByText(/Spec-Driven Development scaffold/)).toBeInTheDocument();
   });
 
   it("opens SpecKitModal on card click", async () => {

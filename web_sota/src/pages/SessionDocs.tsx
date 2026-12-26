@@ -1,12 +1,4 @@
-import {
-  ArrowLeft,
-  FileText,
-  LayoutGrid,
-  List,
-  RefreshCw,
-  Search,
-  Trash2,
-} from "lucide-react";
+import { ArrowLeft, FileText, LayoutGrid, List, RefreshCw, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { api, isSuccessResponse } from "../api/client";
@@ -211,9 +203,7 @@ export function SessionDocsPage() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-xl font-bold text-white">Session Docs</h1>
-          <p className="text-sm text-slate-300 mt-1">
-            Fleet session logs ({docs.length} docs)
-          </p>
+          <p className="text-sm text-slate-300 mt-1">Fleet session logs ({docs.length} docs)</p>
         </div>
         <div className="flex items-center gap-2">
           <div className="flex rounded-lg border border-slate-700 overflow-hidden">
@@ -267,7 +257,10 @@ export function SessionDocsPage() {
         <>
           <div className="flex items-center gap-2 flex-wrap">
             <div className="relative flex-1 min-w-[180px]">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" />
+              <Search
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300"
+              />
               <input
                 value={query}
                 onChange={(e) => {

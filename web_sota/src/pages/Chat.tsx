@@ -9,8 +9,8 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  type ChatMessage as LLMChatMessage,
   type ChatPersonality,
+  type ChatMessage as LLMChatMessage,
   type PendingCall,
   llmService,
 } from "../services/llm";
@@ -38,7 +38,8 @@ const FALLBACK_PERSONALITIES: ChatPersonality[] = [
   {
     id: "analyst",
     label: "Analyst",
-    prompt: "You are a careful analyst. Gather evidence before concluding. Cite tool names and scores.",
+    prompt:
+      "You are a careful analyst. Gather evidence before concluding. Cite tool names and scores.",
   },
 ];
 
@@ -117,15 +118,20 @@ function MessageBubble({
             </summary>
             <div className="mt-1.5 space-y-1.5">
               {trace.map((t, i) => (
-                <div key={i} className="rounded bg-slate-950/70 border border-slate-800 p-2 font-mono">
+                <div
+                  key={i}
+                  className="rounded bg-slate-950/70 border border-slate-800 p-2 font-mono"
+                >
                   <div className="flex items-center gap-1.5">
-                    <span className={`inline-block w-1.5 h-1.5 rounded-full ${t.ok ? "bg-green-400" : "bg-red-400"}`} />
+                    <span
+                      className={`inline-block w-1.5 h-1.5 rounded-full ${t.ok ? "bg-green-400" : "bg-red-400"}`}
+                    />
                     <span className="text-blue-300">{t.name}</span>
                   </div>
-                  <div className="text-slate-500 truncate mt-0.5">
-                    {JSON.stringify(t.args)}
+                  <div className="text-slate-500 truncate mt-0.5">{JSON.stringify(t.args)}</div>
+                  <div className="text-slate-400 whitespace-pre-wrap break-words mt-0.5">
+                    {t.preview}
                   </div>
-                  <div className="text-slate-400 whitespace-pre-wrap break-words mt-0.5">{t.preview}</div>
                 </div>
               ))}
             </div>
@@ -147,7 +153,11 @@ export function ChatPage({ onNavigateToSettings }: ChatPageProps) {
   const [personalities, setPersonalities] = useState<ChatPersonality[]>(FALLBACK_PERSONALITIES);
   const [orientation, setOrientation] = useState(FALLBACK_ORIENTATION);
   const [toolCount, setToolCount] = useState(0);
-  const [pending, setPending] = useState<{ runId: string; calls: PendingCall[]; draft: string } | null>(null);
+  const [pending, setPending] = useState<{
+    runId: string;
+    calls: PendingCall[];
+    draft: string;
+  } | null>(null);
   const [approvedIds, setApprovedIds] = useState<string[]>([]);
   const [agentMode, setAgentMode] = useState(() => {
     try {
@@ -231,9 +241,15 @@ export function ChatPage({ onNavigateToSettings }: ChatPageProps) {
         if (res.needs_confirmation && res.run_id) {
           setPending({ runId: res.run_id, calls: res.pending ?? [], draft: res.reply });
           setApprovedIds((res.pending ?? []).map((c) => c.id));
-          setMessages((prev) => [...prev, { role: "assistant", content: res.reply, trace: res.trace }]);
+          setMessages((prev) => [
+            ...prev,
+            { role: "assistant", content: res.reply, trace: res.trace },
+          ]);
         } else {
-          setMessages((prev) => [...prev, { role: "assistant", content: res.reply, trace: res.trace }]);
+          setMessages((prev) => [
+            ...prev,
+            { role: "assistant", content: res.reply, trace: res.trace },
+          ]);
         }
       } else {
         const persona = personalities.find((p) => p.id === personalityId) ?? personalities[0];
@@ -307,7 +323,11 @@ export function ChatPage({ onNavigateToSettings }: ChatPageProps) {
           <span
             className="text-xs text-purple-400 bg-purple-900/30 px-2 py-0.5 rounded border border-purple-800/50"
             data-testid="skill-badge"
-            title={toolCount > 0 ? `${toolCount} fleet tools available to the agent` : "Tool catalog not loaded yet"}
+            title={
+              toolCount > 0
+                ? `${toolCount} fleet tools available to the agent`
+                : "Tool catalog not loaded yet"
+            }
           >
             meta-mcp{toolCount > 0 ? ` · ${toolCount} tools` : ""}
           </span>
@@ -316,7 +336,9 @@ export function ChatPage({ onNavigateToSettings }: ChatPageProps) {
           <button
             type="button"
             onClick={() => setAgentModeStored(!agentMode)}
-            title={agentMode ? "Agent mode: model can call fleet tools" : "Plain chat: no tool calls"}
+            title={
+              agentMode ? "Agent mode: model can call fleet tools" : "Plain chat: no tool calls"
+            }
             className={`text-xs px-2 py-1 rounded-md border transition-colors ${
               agentMode
                 ? "text-emerald-300 bg-emerald-900/30 border-emerald-800/50"
@@ -463,7 +485,9 @@ export function ChatPage({ onNavigateToSettings }: ChatPageProps) {
                     />
                     <span className="min-w-0">
                       <span className="text-blue-300">{c.name}</span>{" "}
-                      <span className="text-slate-500 break-all">{JSON.stringify(c.arguments)}</span>
+                      <span className="text-slate-500 break-all">
+                        {JSON.stringify(c.arguments)}
+                      </span>
                     </span>
                   </label>
                 ))}

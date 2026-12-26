@@ -43,7 +43,8 @@ export function BackendDot() {
         const { listen } = await import("@tauri-apps/api/event");
         unlisten = await listen<string>("backend-status", (event) => {
           if (event.payload === "ready") setOk(true);
-          else if (typeof event.payload === "string" && event.payload.startsWith("error:")) setOk(false);
+          else if (typeof event.payload === "string" && event.payload.startsWith("error:"))
+            setOk(false);
         });
       } catch {
         // dev browser - HTTP polling handles it
@@ -58,7 +59,9 @@ export function BackendDot() {
     <span
       className="inline-flex items-center gap-1.5 text-[11px] text-slate-300"
       data-testid="backend-dot"
-      title={ok === null ? "Connecting to backend..." : ok ? "Backend connected" : "Backend offline"}
+      title={
+        ok === null ? "Connecting to backend..." : ok ? "Backend connected" : "Backend offline"
+      }
     >
       <span
         className={`w-2 h-2 rounded-full ${ok === null ? "bg-slate-500 animate-pulse" : ok ? "bg-green-500" : "bg-red-500"}`}
