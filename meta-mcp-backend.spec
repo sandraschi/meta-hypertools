@@ -80,7 +80,9 @@ a = Analysis(
     + _keyvalue_hidden
     + _tomli_hidden
     + _docket_hidden
-    + _burner_hidden,
+    + _burner_hidden
+    # key_value installs beartype's import hook, which loads its helpers by name.
+    + collect_submodules("beartype"),
     hookspath=[],
     hooksconfig={},
     runtime_hooks=["hooks/runtime-opentelemetry.py"],
