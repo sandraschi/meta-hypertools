@@ -18,6 +18,7 @@ import asyncio
 import json
 import os
 import socket
+import subprocess
 import time
 from pathlib import Path
 from typing import Any
@@ -333,6 +334,7 @@ class DynamicRouterService(MetaMCPService):
                 startup_command,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 env=env,
                 cwd=str(repos_root() / repo),
             )

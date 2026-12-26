@@ -101,6 +101,7 @@ class DiagnosticsService(MetaMCPService):
                 subprocess.run,
                 ["just", "--fmt", "--check", "--justfile", str(justfile)],
                 capture_output=True,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 text=True,
                 timeout=30,
                 cwd=str(path),

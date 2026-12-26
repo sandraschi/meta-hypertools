@@ -27,6 +27,7 @@ def analyze_git_health(repo_path: Path) -> dict[str, Any]:
             [git_path, "rev-parse", "--abbrev-ref", "HEAD"],
             cwd=repo_path,
             capture_output=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             text=True,
             check=True,
         )
@@ -37,6 +38,7 @@ def analyze_git_health(repo_path: Path) -> dict[str, Any]:
             [git_path, "status", "--porcelain"],
             cwd=repo_path,
             capture_output=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             text=True,
             check=True,
         )
@@ -48,6 +50,7 @@ def analyze_git_health(repo_path: Path) -> dict[str, Any]:
                 [git_path, "log", "@{u}..HEAD", "--oneline"],
                 cwd=repo_path,
                 capture_output=True,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 text=True,
                 check=True,
             )
@@ -62,6 +65,7 @@ def analyze_git_health(repo_path: Path) -> dict[str, Any]:
                 [git_path, "log", "-1", "--format=%ct"],
                 cwd=repo_path,
                 capture_output=True,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 text=True,
                 check=True,
             )

@@ -31,6 +31,7 @@ def analyze_github_health(repo_path: Path) -> dict[str, Any]:
             [gh_path, "repo", "view", "--json", "name"],
             cwd=repo_path,
             capture_output=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             text=True,
         )
 
@@ -48,6 +49,7 @@ def analyze_github_health(repo_path: Path) -> dict[str, Any]:
                 ],
                 cwd=repo_path,
                 capture_output=True,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 text=True,
             )
             if stats_proc.returncode == 0:
@@ -64,6 +66,7 @@ def analyze_github_health(repo_path: Path) -> dict[str, Any]:
                 [gh_path, "release", "view", "--json", "tagName"],
                 cwd=repo_path,
                 capture_output=True,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 text=True,
             )
             if release_proc.returncode == 0:

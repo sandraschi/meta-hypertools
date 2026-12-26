@@ -256,6 +256,7 @@ def github_auth_token() -> str | None:
         proc = subprocess.run(
             [gh_path, "auth", "token"],
             capture_output=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             text=True,
             timeout=8,
             check=False,

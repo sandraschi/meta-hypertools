@@ -145,7 +145,12 @@ class FleetOpsService(MetaMCPService):
         if proc is None:
             return self.create_response(False, "Job not running or already finished", error_type="not_found")
         try:
-            subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True, timeout=30)
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                capture_output=True,
+                timeout=30,
+                creationflags=CREATE_NO_WINDOW,
+            )
         except Exception:
             try:
                 proc.kill()

@@ -95,6 +95,7 @@ class ServerProcess:
                 subprocess.run(
                     ["taskkill.exe", "/F", "/T", "/PID", str(self.pid)],
                     capture_output=True,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                     timeout=5,
                     check=False,
                 )
@@ -451,6 +452,7 @@ class DynamicRouter:
                 env=env,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
             sp = ServerProcess(proc, server_name)
             self._running[server_name] = sp

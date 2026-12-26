@@ -376,13 +376,13 @@ class FleetRuntimeService(MetaMCPService):
                 return self.create_response(False, f"No port registered for {app_id}")
 
             try:
-                output = await asyncio.to_thread(subprocess.check_output, ["netstat", "-ano"])
+                output = await asyncio.to_thread(
+                    subprocess.check_output,
+                    ["netstat", "-ano"],
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
                 output = output.decode()
-                lines = [
-                    line.strip()
-                    for line in output.splitlines()
-                    if "LISTENING" in line and f":{port}" in line
-                ]
+                lines = [line.strip() for line in output.splitlines() if "LISTENING" in line and f":{port}" in line]
                 if not lines:
                     return self.create_response(
                         True,
@@ -391,7 +391,12 @@ class FleetRuntimeService(MetaMCPService):
 
                 pid = lines[0].split()[-1]
                 self.logger.info("Killing process %s on port %s for %s", pid, port, app_id)
-                await asyncio.to_thread(subprocess.run, ["taskkill", "/F", "/PID", pid], check=True)
+                await asyncio.to_thread(
+                    subprocess.run,
+                    ["taskkill", "/F", "/PID", pid],
+                    check=True,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
 
                 return self.create_response(True, f"Stopped {app_id} (Killed PID {pid} on port {port})")
             except subprocess.CalledProcessError:
