@@ -18,6 +18,8 @@ Problems found in the checklist run (TAURI_PRODUCTION_PITFALLS A-L) and their fi
 - The spec dropped binaries by substring match (`PIL` never matched, `google` could hit others); it compares the
   top-level package name now.
 - `cua-nsis-config.json` described the old MetaMCP shell and port 10718.
+- First build failed the HTTP smoke test: `docket/lua/progress_write.lua` was missing. The spec added the pairs from
+  `collect_all()` to `a.datas` by hand, with source and target mixed up. They go through `Analysis` now.
 
 Known gap: `fleet_probes/` is not in the bundle, so the cold-start and cold-install probes need a source checkout.
 

@@ -33,8 +33,15 @@ _burner_datas, _burner_binaries, _burner_hidden = collect_all("burner_redis")
 a = Analysis(
     ["mcpb/run_server.py"],
     pathex=["src", "mcpb"],
-    binaries=[],
-    datas=[("src/meta_mcp", "meta_mcp")],
+    # collect_all() yields (source file, target folder) pairs: only Analysis turns those into the right
+    # entries. Added to a.datas by hand they landed under the wrong name (docket needs its lua files).
+    binaries=_cachetools_binaries + _keyvalue_binaries + _tomli_binaries + _docket_binaries + _burner_binaries,
+    datas=[("src/meta_mcp", "meta_mcp")]
+    + _cachetools_datas
+    + _keyvalue_datas
+    + _tomli_datas
+    + _docket_datas
+    + _burner_datas,
     hiddenimports=[
         "uvicorn.logging",
         "uvicorn.loops",
@@ -102,28 +109,6 @@ for _list in [a.datas, a.binaries, a.zipfiles, a.scripts]:
     _list[:] = [e for e in _list if not (isinstance(e, tuple) and ".dist-info" in str(e[0]))]
 a.datas.extend(_saved)
 
-
-def _toc3(entries: list, typecode: str) -> list:
-    """collect_all() yields 2-tuple (src, dest) datas; EXE needs triples."""
-    out = []
-    for e in entries or []:
-        if isinstance(e, tuple) and len(e) == 3:
-            out.append(e)
-        elif isinstance(e, tuple) and len(e) == 2:
-            out.append((e[0], e[1], typecode))
-    return out
-
-
-a.datas.extend(_toc3(_cachetools_datas, "DATA"))
-a.binaries.extend(_toc3(_cachetools_binaries, "BINARY"))
-a.datas.extend(_toc3(_keyvalue_datas, "DATA"))
-a.binaries.extend(_toc3(_keyvalue_binaries, "BINARY"))
-a.datas.extend(_toc3(_tomli_datas, "DATA"))
-a.binaries.extend(_toc3(_tomli_binaries, "BINARY"))
-a.datas.extend(_toc3(_docket_datas, "DATA"))
-a.binaries.extend(_toc3(_docket_binaries, "BINARY"))
-a.datas.extend(_toc3(_burner_datas, "DATA"))
-a.binaries.extend(_toc3(_burner_binaries, "BINARY"))
 
 SKIP = [
     "torch", "playwright", "bitsandbytes", "llvmlite", "pyarrow", "pymupdf",

@@ -39,7 +39,7 @@ uses `uv run meta-mcp-server` against source; the installed app serves
 
 ## Frozen-build fixes record (all in-repo)
 
-- `meta-mcp-backend.spec`: `collect_all` 2-tuple TOC normalization,
+- `meta-mcp-backend.spec`: `collect_all` pairs passed through `Analysis`,
   dist-info keep list (mcp/fastmcp/fastapi/pydantic/opentelemetry/email
   variants), tomli mypyc hashed runtime, docket + burner_redis for
   FastMCP tasks, joserfc/pydantic/cachetools/key_value hiddenimports,
