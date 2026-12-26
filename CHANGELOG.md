@@ -1,6 +1,7 @@
 ## [0.5.2] -- 2026-12-26
 
 ### Fixed
+- Dashboard menu items are real links, so screen readers announce them as pages.
 - Closing the desktop app left its backend server running, and the next start used that old server, also after
   an update (fleet BUG-136). The app now stops the whole backend on exit, and at startup removes a server that an
   earlier run left behind. Dev servers and services on the port are not touched.
