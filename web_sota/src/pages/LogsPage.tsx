@@ -10,8 +10,9 @@ import {
   Trash2,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { API_BASE, fetchWhenUp } from "../lib/api";
 
-const API = "/api/logs";
+const API = `${API_BASE}/api/logs`;
 
 interface LogEntry {
   id: string;
@@ -71,7 +72,7 @@ export function LogsPage() {
         if (kind) params.set("kind", kind);
         if (search) params.set("search", search);
 
-        const res = await fetch(`${API}?${params}`);
+        const res = await fetchWhenUp(`${API}?${params}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data: LogsQueryResult = await res.json();
         setEntries(data.entries);
@@ -90,7 +91,7 @@ export function LogsPage() {
 
   const fetchStats = useCallback(async () => {
     try {
-      const res = await fetch(`${API}/stats`);
+      const res = await fetchWhenUp(`${API}/stats`);
       if (!res.ok) return;
       const data = await res.json();
       if (data.kinds) {
@@ -122,7 +123,7 @@ export function LogsPage() {
         if (level) params.set("level", level);
         if (kind) params.set("kind", kind);
         if (search) params.set("search", search);
-        const res = await fetch(`${API}?${params}`);
+        const res = await fetchWhenUp(`${API}?${params}`);
         if (!res.ok) return;
         const data: LogsQueryResult = await res.json();
         if (data.entries.length > 0) {
@@ -152,7 +153,7 @@ export function LogsPage() {
     if (!confirm("Clear all log entries? This cannot be undone.")) return;
     setClearing(true);
     try {
-      const res = await fetch(API, { method: "DELETE" });
+      const res = await fetchWhenUp(API, { method: "DELETE" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setEntries([]);
       setTotal(0);
@@ -171,7 +172,7 @@ export function LogsPage() {
     if (kind) params.set("kind", kind);
     if (search) params.set("search", search);
     try {
-      const res = await fetch(`${API}/export?${params}`);
+      const res = await fetchWhenUp(`${API}/export?${params}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);

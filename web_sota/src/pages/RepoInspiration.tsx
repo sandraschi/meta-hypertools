@@ -1,15 +1,22 @@
-import { BookOpen, ChevronDown, ChevronRight, ExternalLink, Loader2, Play, Rocket, Star } from "lucide-react";
+import {
+  BookOpen,
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
+  Loader2,
+  Play,
+  Rocket,
+  Star,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { isSuccessResponse } from "../api/client";
+import { API_BASE, fetchWhenUp } from "../lib/api";
 import {
   type InspirationChapter,
   extractInspirationText,
   resolveInspirationChapters,
 } from "../utils/splitInspirationChapters";
-
-const API_BASE =
-  (import.meta as unknown as { env: Record<string, string> }).env?.VITE_API_BASE_URL || "";
 
 type InspireOp = "structure" | "files" | "patterns";
 type Profile = "brief" | "standard" | "deep";
@@ -67,7 +74,7 @@ function cadenceStyle(cadence: string): string {
 
 async function fetchPresets(): Promise<DiscoverPreset[]> {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/inspire/presets`);
+    const res = await fetchWhenUp(`${API_BASE}/api/v1/inspire/presets`);
     if (!res.ok) return [];
     const data = await res.json();
     const list = (data?.result?.presets ?? data?.data?.presets ?? []) as DiscoverPreset[];
@@ -94,7 +101,7 @@ async function runDiscover(params: {
     per_page: "12",
   });
   try {
-    const res = await fetch(`${API_BASE}/api/v1/inspire/search?${qs.toString()}`);
+    const res = await fetchWhenUp(`${API_BASE}/api/v1/inspire/search?${qs.toString()}`);
     const data = await res.json();
     if (!res.ok || !isSuccessResponse(data)) {
       const msg =
@@ -259,7 +266,13 @@ function DiscoverPanel({ onStudy }: { onStudy: (url: string) => void }) {
 
   const search = async (preset?: DiscoverPreset) => {
     const params = preset
-      ? { q: preset.q, language: preset.language ?? "", topic: "", minStars: "", sort: preset.sort ?? "stars" }
+      ? {
+          q: preset.q,
+          language: preset.language ?? "",
+          topic: "",
+          minStars: "",
+          sort: preset.sort ?? "stars",
+        }
       : { q, language, topic, minStars, sort };
     if (!params.q.trim()) {
       setSearchError("Type a query or pick a preset.");
@@ -370,7 +383,9 @@ function DiscoverPanel({ onStudy }: { onStudy: (url: string) => void }) {
               ))}
           </select>
         )}
-        {total > 0 && <span className="text-xs text-slate-500">{total.toLocaleString()} matches</span>}
+        {total > 0 && (
+          <span className="text-xs text-slate-500">{total.toLocaleString()} matches</span>
+        )}
       </div>
 
       {searchError && (
@@ -392,7 +407,9 @@ function DiscoverPanel({ onStudy }: { onStudy: (url: string) => void }) {
                 >
                   {r.full_name}
                 </a>
-                <p className="text-xs text-slate-500 mt-1 line-clamp-2">{r.description || "No description."}</p>
+                <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+                  {r.description || "No description."}
+                </p>
               </div>
               <button
                 type="button"
@@ -414,7 +431,9 @@ function DiscoverPanel({ onStudy }: { onStudy: (url: string) => void }) {
               <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
                 issues {fmtCount(r.open_issues)}
               </span>
-              <span className={`px-1.5 py-0.5 rounded border font-semibold ${cadenceStyle(r.cadence)}`}>
+              <span
+                className={`px-1.5 py-0.5 rounded border font-semibold ${cadenceStyle(r.cadence)}`}
+              >
                 {r.cadence}
               </span>
               {r.rocket && (
@@ -428,16 +447,23 @@ function DiscoverPanel({ onStudy }: { onStudy: (url: string) => void }) {
                 </span>
               )}
               {r.language && (
-                <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">{r.language}</span>
+                <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
+                  {r.language}
+                </span>
               )}
               {r.license && r.license !== "NOASSERTION" && (
-                <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">{r.license}</span>
+                <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
+                  {r.license}
+                </span>
               )}
             </div>
             {r.topics.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-1">
                 {r.topics.slice(0, 5).map((t) => (
-                  <span key={t} className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-300">
+                  <span
+                    key={t}
+                    className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-300"
+                  >
                     {t}
                   </span>
                 ))}
@@ -579,107 +605,107 @@ export function RepoInspirationPage() {
       )}
 
       {tab === "study" && (
-      <div className="glass-panel p-6 border-white/5 space-y-4">
-        <label
-          htmlFor="repo-url"
-          className="text-xs font-bold uppercase text-slate-500 tracking-widest"
-        >
-          GitHub URL
-        </label>
-        <input
-          id="repo-url"
-          type="url"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          placeholder="https://github.com/owner/repo"
-          className="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/10 text-white text-sm font-mono"
-        />
+        <div className="glass-panel p-6 border-white/5 space-y-4">
+          <label
+            htmlFor="repo-url"
+            className="text-xs font-bold uppercase text-slate-500 tracking-widest"
+          >
+            GitHub URL
+          </label>
+          <input
+            id="repo-url"
+            type="url"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://github.com/owner/repo"
+            className="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/10 text-white text-sm font-mono"
+          />
 
-        <label
-          htmlFor="subpath"
-          className="text-xs font-bold uppercase text-slate-500 tracking-widest"
-        >
-          Subpath (optional)
-        </label>
-        <input
-          id="subpath"
-          type="text"
-          value={subpath}
-          onChange={(e) => setSubpath(e.target.value)}
-          placeholder="src"
-          className="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/10 text-white text-sm font-mono"
-        />
+          <label
+            htmlFor="subpath"
+            className="text-xs font-bold uppercase text-slate-500 tracking-widest"
+          >
+            Subpath (optional)
+          </label>
+          <input
+            id="subpath"
+            type="text"
+            value={subpath}
+            onChange={(e) => setSubpath(e.target.value)}
+            placeholder="src"
+            className="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/10 text-white text-sm font-mono"
+          />
 
-        <label
-          htmlFor="language-hint"
-          className="text-xs font-bold uppercase text-slate-500 tracking-widest"
-        >
-          Language hint (optional, files/patterns)
-        </label>
-        <input
-          id="language-hint"
-          type="text"
-          value={languageHint}
-          onChange={(e) => setLanguageHint(e.target.value)}
-          placeholder="python"
-          className="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/10 text-white text-sm font-mono"
-        />
+          <label
+            htmlFor="language-hint"
+            className="text-xs font-bold uppercase text-slate-500 tracking-widest"
+          >
+            Language hint (optional, files/patterns)
+          </label>
+          <input
+            id="language-hint"
+            type="text"
+            value={languageHint}
+            onChange={(e) => setLanguageHint(e.target.value)}
+            placeholder="python"
+            className="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/10 text-white text-sm font-mono"
+          />
 
-        <div className="flex flex-wrap gap-2 items-center">
-          <span className="text-xs font-bold uppercase text-slate-500 tracking-widest mr-2">
-            Profile
-          </span>
-          {PROFILES.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setProfile(p.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
-                profile === p.id
-                  ? "bg-[#0066ff]/20 border-[#0066ff]/40 text-white"
-                  : "border-white/10 text-[#888] hover:border-white/20"
-              }`}
-            >
-              {p.label}
-            </button>
-          ))}
+          <div className="flex flex-wrap gap-2 items-center">
+            <span className="text-xs font-bold uppercase text-slate-500 tracking-widest mr-2">
+              Profile
+            </span>
+            {PROFILES.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setProfile(p.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                  profile === p.id
+                    ? "bg-[#0066ff]/20 border-[#0066ff]/40 text-white"
+                    : "border-white/10 text-[#888] hover:border-white/20"
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {OPS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setOp(item.id)}
+                className={`px-4 py-2 rounded-xl text-xs font-bold border transition-colors ${
+                  op === item.id
+                    ? "bg-purple-600/20 border-purple-600/40 text-white"
+                    : "border-white/10 text-[#888] hover:border-white/20"
+                }`}
+                title={item.hint}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-[11px] text-slate-500">{OPS.find((o) => o.id === op)?.hint}</p>
+
+          <button
+            type="button"
+            onClick={() => run()}
+            disabled={running}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-[#0066ff] text-white text-sm font-bold disabled:opacity-50"
+          >
+            {running ? <Loader2 className="animate-spin" size={18} /> : <Play size={18} />}
+            Run {op}
+          </button>
+
+          {error && (
+            <p className="text-sm text-red-400 border border-red-900/40 bg-red-950/20 rounded-xl p-4">
+              {error}
+            </p>
+          )}
         </div>
-
-        <div className="flex flex-wrap gap-2">
-          {OPS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setOp(item.id)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold border transition-colors ${
-                op === item.id
-                  ? "bg-purple-600/20 border-purple-600/40 text-white"
-                  : "border-white/10 text-[#888] hover:border-white/20"
-              }`}
-              title={item.hint}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <p className="text-[11px] text-slate-500">{OPS.find((o) => o.id === op)?.hint}</p>
-
-        <button
-          type="button"
-          onClick={() => run()}
-          disabled={running}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-[#0066ff] text-white text-sm font-bold disabled:opacity-50"
-        >
-          {running ? <Loader2 className="animate-spin" size={18} /> : <Play size={18} />}
-          Run {op}
-        </button>
-
-        {error && (
-          <p className="text-sm text-red-400 border border-red-900/40 bg-red-950/20 rounded-xl p-4">
-            {error}
-          </p>
-        )}
-      </div>
       )}
 
       {rawText && (

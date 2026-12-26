@@ -14,6 +14,7 @@ import {
   Shield,
 } from "lucide-react";
 import React, { useCallback, useEffect, useState } from "react";
+import { API_BASE, fetchWhenUp } from "../lib/api";
 
 interface FleetApp {
   id: string;
@@ -53,7 +54,7 @@ export const AppsHub: React.FC = () => {
   const fetchApps = useCallback(async () => {
     try {
       setError(null);
-      const res = await fetch("/api/v1/fleet/runtime");
+      const res = await fetchWhenUp(`${API_BASE}/api/v1/fleet/runtime`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const rawApps: Record<string, unknown>[] = data?.data?.apps ?? [];
@@ -87,7 +88,7 @@ export const AppsHub: React.FC = () => {
 
     setLaunchingId(app.id);
     try {
-      const res = await fetch("/api/v1/fleet/start", {
+      const res = await fetchWhenUp(`${API_BASE}/api/v1/fleet/start`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ app_id: app.id }),
@@ -101,7 +102,7 @@ export const AppsHub: React.FC = () => {
       const checkStatus = setInterval(async () => {
         attempts++;
         try {
-          const pollRes = await fetch("/api/v1/fleet/runtime");
+          const pollRes = await fetchWhenUp(`${API_BASE}/api/v1/fleet/runtime`);
           if (!pollRes.ok) throw new Error("Poll failed");
           const pollData = await pollRes.json();
           const updatedApp = (pollData?.data?.apps || []).find(

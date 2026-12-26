@@ -17,6 +17,7 @@ import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { FleetBadgeFilterChips, FleetStatusBadgeRow } from "../components/FleetStatusBadge";
+import { API_BASE, fetchWhenUp } from "../lib/api";
 import {
   type FleetProbeRow,
   buildProbeCsv,
@@ -55,7 +56,7 @@ type ProbeReport = {
   };
 };
 
-const API = "/api/v1/fleet/startup-probe";
+const API = `${API_BASE}/api/v1/fleet/startup-probe`;
 const PROBE_HOST_REPOS = new Set(["meta_mcp"]);
 
 export const FleetStartupProbe: React.FC = () => {
@@ -71,7 +72,7 @@ export const FleetStartupProbe: React.FC = () => {
 
   const fetchReport = useCallback(async () => {
     try {
-      const res = await fetch(`${API}/report`);
+      const res = await fetchWhenUp(`${API}/report`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = (await res.json()) as ProbeReport;
       setReport(json);
@@ -114,7 +115,7 @@ export const FleetStartupProbe: React.FC = () => {
     setRunning(true);
     setError(null);
     try {
-      const res = await fetch(`${API}/run`, {
+      const res = await fetchWhenUp(`${API}/run`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

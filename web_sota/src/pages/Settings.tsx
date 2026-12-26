@@ -11,7 +11,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { API_BASE } from "../lib/api";
+import { API_BASE, fetchWhenUp } from "../lib/api";
 import { type LLMConfig, type LLMModel, type LLMProviderInfo, llmService } from "../services/llm";
 import { logger } from "../utils/logger";
 
@@ -28,7 +28,7 @@ function LLMSettingsSection() {
   const [discoveryError, setDiscoveryError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(`${API_BASE}/api/llm/providers`)
+    fetchWhenUp(`${API_BASE}/api/llm/providers`)
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
