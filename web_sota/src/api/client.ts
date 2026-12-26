@@ -123,6 +123,34 @@ export const api = {
     return apiClient.get("/api/v1/mcp/catalog");
   },
 
+  // Toolchain presets
+  async listToolchains(): Promise<ApiResponse> {
+    return apiClient.get("/api/v1/toolchains/list");
+  },
+
+  async listAvailableServers(): Promise<ApiResponse> {
+    return apiClient.get("/api/v1/toolchains/available_servers");
+  },
+
+  async createToolchain(params: {
+    name: string;
+    servers: string[];
+    description: string;
+  }): Promise<ApiResponse> {
+    return apiClient.post("/api/v1/toolchains/create", params);
+  },
+
+  async deleteToolchain(name: string): Promise<ApiResponse> {
+    return apiClient.delete(`/api/v1/toolchains/${encodeURIComponent(name)}`);
+  },
+
+  async applyToolchain(toolchainName: string, clientName: string): Promise<ApiResponse> {
+    return apiClient.post("/api/v1/toolchains/apply", {
+      toolchain_name: toolchainName,
+      client_name: clientName,
+    });
+  },
+
   // Generic tool execution
   async executeTool(
     serverId: string,

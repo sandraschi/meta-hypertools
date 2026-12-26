@@ -1,7 +1,7 @@
 import { ArrowLeft, FileText, LayoutGrid, List, RefreshCw, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { api, isSuccessResponse } from "../api/client";
+import { api, getErrorMessage, isSuccessResponse } from "../api/client";
 
 interface SessionDocMeta {
   name: string;
@@ -81,7 +81,7 @@ export function SessionDocsPage() {
         setDocs(resp.data.docs ?? []);
         setPruneAllowed(resp.data.prune_allowed !== false);
       } else {
-        setError("Failed to load session docs list");
+        setError(getErrorMessage(resp));
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load session docs");

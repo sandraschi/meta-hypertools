@@ -73,7 +73,9 @@ export function ConfigAuditPage() {
     try {
       const resp = await api.executeTool("meta_mcp", "fleet_config_audit", {});
       if (isSuccessResponse(resp)) {
-        setReport(resp.data as unknown as AuditReport);
+        const audit = resp.data as unknown as Partial<AuditReport> & { message?: string };
+        if (audit?.repos) setReport(audit as AuditReport);
+        else setError(audit?.message || "Audit failed");
       } else {
         setError(resp.message || "Audit failed");
       }

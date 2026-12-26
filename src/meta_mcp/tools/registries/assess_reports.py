@@ -81,6 +81,20 @@ def register_assess_reports_tools(mcp: FastMCP):
         await assess_reports_ops(operation="get", repo_name="email-mcp")
         await assess_reports_ops(operation="stats")
         """
+        if operation in ("list", "stats") and not FLEET_ROOT.is_dir():
+            # A PC without a repository folder has no reports; that is no error.
+            if operation == "list":
+                return {"success": True, "operation": "list", "reports": [], "total": 0}
+            return {
+                "success": True,
+                "operation": "stats",
+                "total_assessed": 0,
+                "total_with_reports": 0,
+                "average_score": None,
+                "min_score": None,
+                "max_score": None,
+            }
+
         if operation == "list":
             results = []
             for entry in sorted(FLEET_ROOT.iterdir()):

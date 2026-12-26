@@ -30,7 +30,7 @@ def _docs_dir() -> Path:
         cand = Path(raw).expanduser()
         if cand.is_dir():
             return cand
-        raise HTTPException(status_code=500, detail=f"Session docs dir not found: {cand}")
+        raise HTTPException(status_code=404, detail=f"Session docs dir not found: {cand}")
     mcd = optional_mcp_central_docs()
     if mcd is not None:
         cand = mcd / "operations" / "session-log"
@@ -39,8 +39,8 @@ def _docs_dir() -> Path:
     if _LEGACY_DOCS_DIR.is_dir():
         return _LEGACY_DOCS_DIR
     raise HTTPException(
-        status_code=500,
-        detail="Session docs not found (tried SESSION_DOCS_DIR, handbook session-log, legacy dir)",
+        status_code=404,
+        detail="No session docs folder found. Set SESSION_DOCS_DIR to a folder with .md files.",
     )
 
 

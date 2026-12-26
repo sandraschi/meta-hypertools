@@ -66,7 +66,9 @@ export const FleetDashboard: React.FC = () => {
       const res = await fetchWhenUp(`${FLEET}/runtime`);
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       const json = await res.json();
+      if (!json.success || !json.data) throw new Error(json.message || "The fleet audit failed");
       setAuditData(json);
+      setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Runtime discovery failure");
     } finally {

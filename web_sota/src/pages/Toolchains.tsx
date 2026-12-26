@@ -1,9 +1,9 @@
 import { motion } from "framer-motion";
 import { AlertCircle, Layers, Play, Plus, Save, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { api, isSuccessResponse } from "../api/client";
+import { api, getErrorMessage, isSuccessResponse } from "../api/client";
 import type { Toolchain } from "../types";
-import { asArray, asRecord, asString } from "../utils/apiTypes";
+import { asArray, asRecord } from "../utils/apiTypes";
 
 export function ToolchainsPage() {
   const [toolchains, setToolchains] = useState<Record<string, Toolchain>>({});
@@ -27,8 +27,8 @@ export function ToolchainsPage() {
     setLoading(true);
     setError(null);
     try {
-      const tcResp = await api.executeTool("metaops", "list_mcp_toolchains", {});
-      const srvResp = await api.executeTool("metaops", "show_available_servers", {});
+      const tcResp = await api.listToolchains();
+      const srvResp = await api.listAvailableServers();
 
       if (isSuccessResponse(tcResp) && isSuccessResponse(srvResp)) {
         const tcPayload = asRecord(tcResp.result ?? tcResp.data);
@@ -36,7 +36,7 @@ export function ToolchainsPage() {
         setToolchains((tcPayload.toolchains ?? {}) as Record<string, Toolchain>);
         setAvailableServers(asArray<string>(srvPayload.servers));
       } else {
-        setError("Failed to load toolchains or servers.");
+        setError(getErrorMessage(isSuccessResponse(tcResp) ? srvResp : tcResp));
       }
     } catch (err: unknown) {
       setError((err as Error).message || "An error occurred while loading data.");
@@ -52,11 +52,12 @@ export function ToolchainsPage() {
   const handleCreateToolchain = async () => {
     if (!formName) return;
     try {
-      await api.executeTool("metaops", "create_mcp_toolchain", {
+      const resp = await api.createToolchain({
         name: formName,
         servers: formServers,
         description: formDescription,
       });
+      if (!isSuccessResponse(resp)) throw new Error(getErrorMessage(resp));
       setShowForm(false);
       setFormName("");
       setFormDescription("");
@@ -70,7 +71,8 @@ export function ToolchainsPage() {
   const handleDeleteToolchain = async (name: string) => {
     if (!confirm(`Are you sure you want to delete preset '${name}'?`)) return;
     try {
-      await api.executeTool("metaops", "delete_mcp_toolchain", { name });
+      const resp = await api.deleteToolchain(name);
+      if (!isSuccessResponse(resp)) throw new Error(getErrorMessage(resp));
       await loadData();
     } catch (err: unknown) {
       alert(`Error deleting toolchain: ${(err as Error).message}`);
@@ -78,18 +80,16 @@ export function ToolchainsPage() {
   };
 
   const handleApplyToolchain = async (toolchainName: string) => {
+    if (
+      !confirm(
+        `Replace all MCP servers in ${applyClient} with preset '${toolchainName}'? The old configuration is backed up.`,
+      )
+    )
+      return;
     setApplying(toolchainName);
     try {
-      const resp = await api.executeTool("metaops", "apply_mcp_toolchain", {
-        toolchain_name: toolchainName,
-        client_name: applyClient,
-      });
-      if (isSuccessResponse(resp)) {
-        const applyPayload = asRecord(resp.result ?? resp.data);
-        alert(`Successfully applied: ${asString(applyPayload.message, "Done")}`);
-      } else {
-        alert("Failed to apply toolchain.");
-      }
+      const resp = await api.applyToolchain(toolchainName, applyClient);
+      alert(isSuccessResponse(resp) ? resp.message || "Done" : getErrorMessage(resp));
     } catch (err: unknown) {
       alert(`Error applying toolchain: ${(err as Error).message}`);
     } finally {

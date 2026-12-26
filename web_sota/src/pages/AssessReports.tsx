@@ -12,7 +12,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, isSuccessResponse } from "../api/client";
+import { api, getErrorMessage, isSuccessResponse } from "../api/client";
 
 interface ReportEntry {
   repo: string;
@@ -76,7 +76,7 @@ export function AssessReportsPage() {
         };
         setEntries(data?.reports ?? []);
       } else {
-        setError("Failed to load assess reports list");
+        setError(getErrorMessage(listResp));
       }
 
       const statsResp = await api.executeTool("metaops", "assess_reports_ops", {

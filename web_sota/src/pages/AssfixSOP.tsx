@@ -11,6 +11,7 @@ import {
   Terminal,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { api } from "../api/client";
 import { JsonView } from "../components/common/JsonView";
 import { API_BASE, fetchWhenUp } from "../lib/api";
 
@@ -231,47 +232,12 @@ export function AssfixSOPPage() {
   const fetchRepos = useCallback(async () => {
     setLoading(true);
     try {
-      const resp = await fetchWhenUp(`${API_BASE}/api/v1/repos/scan?root=D:\\Dev\\repos&depth=1`);
-      if (resp.ok) {
-        const data = await resp.json();
-        const list: RepoEntry[] = (data?.repos ?? data?.data ?? []).map(
-          (r: { name?: string; path?: string }) => ({
-            name: r.name ?? r.path?.split("\\").pop() ?? "unknown",
-            path: r.path ?? "",
-            hasTimestamp: false,
-          }),
-        );
-        setRepos(list.sort((a: RepoEntry, b: RepoEntry) => a.name.localeCompare(b.name)));
-      }
-    } catch {
-      const fs = await fetchWhenUp(`${API_BASE}/api/v1/tools/execute`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ server_id: "metaops", tool: "list_mcp_servers", params: {} }),
-      });
-      if (fs.ok) {
-        const data = await fs.json();
-        const servers = (data?.result ?? data?.data ?? []).map(
-          (s: { server_id?: string; name?: string }) => s.server_id ?? s.name ?? "",
-        );
-        const fallback = [
-          "arxiv-mcp",
-          "calibre-mcp",
-          "email-mcp",
-          "git-github-mcp",
-          "kicad-mcp",
-          "libreoffice-mcp",
-          "plex-mcp",
-          "pywinauto-mcp",
-        ];
-        const names = servers.length > 0 ? servers : fallback;
-        setRepos(
-          names.map((n: string) => ({
-            name: n,
-            path: `D:\\Dev\\repos\\${n}`,
-            hasTimestamp: false,
-          })),
-        );
+      const resp = await api.executeTool("metaops", "fleet_config_audit", {});
+      const audit = resp.data as { repos?: { name: string }[]; message?: string } | undefined;
+      if (audit?.repos) {
+        setRepos(audit.repos.map((r) => ({ name: r.name, path: "", hasTimestamp: false })));
+      } else {
+        setAssessmentResult(audit?.message ?? resp.message ?? "No repositories found");
       }
     } finally {
       setLoading(false);
