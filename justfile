@@ -8,7 +8,7 @@ NAME := "meta_mcp"
 
 # Open the interactive recipe dashboard in the browser
 default:
-    @powershell.exe -NoProfile -ExecutionPolicy Bypass -File ../mcp-central-docs/scripts/just-industrial-dashboard.ps1 -Path . -Title meta-hypertools -Version 0.5.1 -Subtitle "meta-hypertools Orchestrator"
+    @powershell.exe -NoProfile -ExecutionPolicy Bypass -File ../mcp-central-docs/scripts/just-industrial-dashboard.ps1 -Path . -Title meta-hypertools -Version 0.5.2 -Subtitle "meta-hypertools Orchestrator"
 
 # --- Sovereign ---
 
@@ -63,9 +63,7 @@ tools:
 
 # --- MCPB  Claude Desktop bundle ---
 
-# Bundle for Claude Desktop (MCPB) — wipe+recopy src -> mcpb/src first (in-script)
-mcpb-pack:
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File '{{REPO}}/mcpb/pack.ps1'
+# just mcpb-pack comes from scripts/just/fleet.just (same script: mcpb/pack.ps1)
 
 # --- Quality ---
 
@@ -133,12 +131,12 @@ pack path=".":
 
 # --- Native ---
 
-# Full Tauri release: Vite + PyInstaller sidecar + NSIS/MSI installer (see docs/TAURI.md)
-build-native:
+# Old MetaMCP shell in native/ (not shipped; the released app is web_sota/src-tauri, see build-native)
+legacy-native-build:
     powershell.exe -NoProfile -File '{{REPO}}\native\build.ps1'
 
-# Build the PyInstaller backend .exe only
-build-sidecar:
+# Backend exe of the old native/ shell (not shipped)
+legacy-native-sidecar:
     powershell.exe -NoProfile -File '{{REPO}}\native\build-sidecar.ps1'
 
 # Restart Ollama engine (kill + launch serve detached)

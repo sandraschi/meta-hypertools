@@ -1,6 +1,6 @@
 # meta-hypertools -- LLM corpus
 
-> Version `0.5.0` (see `pyproject.toml`). Fleet MCP orchestrator: scaffolding, analysis, runtime, diagnostics, repo inspiration, cold-start and cold-install probes, routing, harness generation. **Curated manifest** -- no live MCP configs or machine paths. Privacy: [docs/PRIVACY.md](docs/PRIVACY.md).
+> Version `0.5.2` (see `pyproject.toml`). Fleet MCP orchestrator: scaffolding, analysis, runtime, diagnostics, repo inspiration, cold-start and cold-install probes, routing, harness generation. **Curated manifest** -- no live MCP configs or machine paths. Privacy: [docs/PRIVACY.md](docs/PRIVACY.md).
 
 Generated: 2026-09-29 (hand-maintained; refresh after tool or env changes)
 

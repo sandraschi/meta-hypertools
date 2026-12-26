@@ -2,7 +2,7 @@
   "$schema": "https://glama.ai/mcp/schema/2025",
   "id": "meta-hypertools",
   "name": "meta-hypertools",
-  "version": "0.5.0",
+  "version": "0.5.2",
   "description": "MCP fleet orchestrator - the meta layer that scaffolds servers and webapps, studies GitHub inspiration without cloning, wraps existing code via AST harness, probes releases (cold-start + cold-install), audits fleet standards compliance, and operates IDE registrations, schedulers, toolchain presets, and context packing.",
   "categories": [
     "development",

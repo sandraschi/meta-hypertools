@@ -1,6 +1,6 @@
 # meta-hypertools -- Product Requirements Document
 
-**Version**: 0.5.0 (2026-08-02)
+**Version**: 0.5.2 (2026-12-26)
 **Status**: ACTIVE - the fleet's central nervous system
 **Owner**: Sandra Schipal
 **One-liner**: The MCP server that builds, wraps, studies, probes, audits, and operates every other MCP server in the fleet.

@@ -1,6 +1,6 @@
 [project]
 name = "meta_mcp"
-version = "0.5.1"
+version = "0.5.2"
 description = "Fleet MCP orchestrator: lifecycle, sandboxed cold-install probes, GitHub repo inspiration, diagnostics, and web dashboard"
 authors = [
     { name = "Sandra Schipal" }
@@ -78,6 +78,8 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
+# Unchanged copy of the fleet template (mcp-central-docs/templates/tauri-native/scripts).
+"scripts/cua-smoke.py" = ["RUF100"]
 "src/meta_mcp/main.py" = ["E402", "F401"]
 "src/meta_mcp/mcp_server.py" = ["E402", "F401"]
 "src/meta_mcp/tools/**" = ["F401", "E402"]
