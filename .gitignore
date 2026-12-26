@@ -110,6 +110,8 @@ public/assets/
 # Runtime Data
 *.pid
 *.lock
+# The Rust and npm halves of Tauri must match, so the crate versions are pinned.
+!web_sota/src-tauri/Cargo.lock
 process.json
 data/tasks.json
 
