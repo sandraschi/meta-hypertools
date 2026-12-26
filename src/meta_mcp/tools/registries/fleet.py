@@ -53,7 +53,9 @@ def register_fleet_tools(mcp: FastMCP):
         - **startup_report**: Load the latest startup probe report
         - **install_probe**: Cold-install probe: preflight, mcpb, stdio smoke
         - **install_report**: Load the latest install probe report
-        - **protocol_probe**: Check stateless-MCP2 vs legacy compat for a streamable-HTTP `/mcp` URL (wraps `mcp-explorer doctor` via `uvx`). Requires `url`.
+        - **protocol_probe**: Check stateless-MCP2 vs legacy compat for a streamable-HTTP `/mcp` URL
+          (wraps `mcp-explorer doctor` via `uvx`).
+          Requires `url`.
 
         ## Return Format
         {"success": bool, "operation": str, "message": str}

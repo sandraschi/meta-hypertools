@@ -17,11 +17,13 @@ from fastapi.staticfiles import StaticFiles
 # Import MCP server components
 from fastmcp.server.http import create_streamable_http_app
 
+from meta_mcp import __version__
 from meta_mcp.api_router import router as api_router
 from meta_mcp.auth import wurst_auth_middleware
 from meta_mcp.logging_config import get_logger, setup_logging
 from meta_mcp.logs_router import router as logs_router
 from meta_mcp.mcp_server import app as mcp_app
+from meta_mcp.request_log import RequestLogMiddleware, snapshot
 from meta_mcp.session_docs_router import router as session_docs_router
 from meta_mcp.standards_router import router as standards_router
 from meta_mcp.telemetry import router as telemetry_router
@@ -60,7 +62,7 @@ def create_fastapi_app():
     app = FastAPI(
         title="MetaMCP Registry & Orchestrator",
         description="Unified industrial management interface for the MCP server ecosystem.",
-        version="0.4.0",
+        version=__version__,
         lifespan=lifespan,
     )
 
@@ -82,6 +84,12 @@ def create_fastapi_app():
 
     # Add Wurst-Auth Security Middleware
     app.middleware("http")(wurst_auth_middleware)
+    app.add_middleware(RequestLogMiddleware)
+
+    @app.get("/api/v1/request-log")
+    async def request_log():
+        """Requests this backend answered (method, path, status), for the installer smoke test."""
+        return snapshot()
 
     @app.get("/health")
     async def health_check():

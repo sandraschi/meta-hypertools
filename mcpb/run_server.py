@@ -34,6 +34,12 @@ def main() -> None:
     # the entry falls through to stdio and the backend never serves HTTP.
     if getattr(sys, "frozen", False):
         port = os.environ.get("MCP_PORT") or os.environ.get("PORT")
+        if os.environ.get("META_MCP_TAURI") == "1":
+            # The desktop shell passes PORT and calls exactly that port; a user-wide
+            # MCP_PORT must not win.
+            port = os.environ.get("PORT") or port
+        # The default next to the package would be the temp folder of the onefile exe.
+        os.environ.setdefault("META_MCP_TASKS_FILE", str(Path.home() / ".meta_mcp" / "tasks.json"))
         if port:
             sys.argv = ["run_server.py", "--http", "--port", str(port)]
     parser = argparse.ArgumentParser(description="MetaMCP dual-mode entry: stdio MCP (default) or HTTP bridge")
