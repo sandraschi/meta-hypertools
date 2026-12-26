@@ -1,9 +1,15 @@
+import { readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 /// <reference types="vitest" />
 import { defineConfig } from "vite";
 
 // https://vitejs.dev/config/
+const version = /^version = "(.+)"/m.exec(
+  readFileSync(new URL("../pyproject.toml", import.meta.url), "utf8"),
+)?.[1];
+
 export default defineConfig(<any>{
+  define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [react()],
   test: {
     globals: true,

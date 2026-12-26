@@ -167,7 +167,7 @@ export function Sidebar({ currentPage, onNavigate }: SidebarProps) {
               <span className="font-bold text-sm text-slate-100 tracking-tight flex items-center gap-1.5">
                 MetaMCP{" "}
                 <span className="text-[11px] font-semibold text-blue-400 bg-blue-500/15 px-1.5 py-0.5 rounded">
-                  v2.5
+                  v{__APP_VERSION__}
                 </span>
               </span>
               <span className="text-xs text-slate-400 truncate">Fleet Control Center</span>

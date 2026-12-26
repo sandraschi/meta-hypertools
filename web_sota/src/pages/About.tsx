@@ -15,7 +15,7 @@ export function AboutPage() {
         <h1 className="text-5xl font-black bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-300 to-slate-500">
           MetaMCP Registry & Orchestrator
         </h1>
-        <p className="text-xl text-slate-300 font-medium">Version 1.4.0 — Professional Edition</p>
+        <p className="text-xl text-slate-300 font-medium">Version {__APP_VERSION__}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-6">

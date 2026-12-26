@@ -214,7 +214,8 @@ export function ChatPage({ onNavigateToSettings }: ChatPageProps) {
     });
   }, [refreshLlmStatus]);
   useEffect(() => {
-    scrollRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (messages.length)
+      scrollRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     saveHistory(messages);
   }, [messages]);
   useEffect(() => {

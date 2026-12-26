@@ -1,6 +1,12 @@
 ## [0.5.2] -- 2026-12-26
 
 ### Fixed
+- Fleet Status and Config Audit crashed, and Assess Reports and Session Docs showed bare errors, on a PC without the
+  author's repositories. They open and say what is missing.
+- Toolchains and the repository list of Assfix SOP called tools or routes that do not exist, so they never worked.
+  Applying a preset now asks first, because it replaces the server list of the client.
+- In a small window, page content slid under the header after a click in the menu.
+- The dashboard shows the real version instead of 2.5 and 1.4.0.
 - Dashboard menu items are real links, so screen readers announce them as pages.
 - Closing the desktop app left its backend server running, and the next start used that old server, also after
   an update (fleet BUG-136). The app now stops the whole backend on exit, and at startup removes a server that an
