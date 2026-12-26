@@ -21,6 +21,7 @@ Problems found in the checklist run (TAURI_PRODUCTION_PITFALLS A-L) and their fi
 - First build failed the HTTP smoke test: `docket/lua/progress_write.lua` was missing. The spec added the pairs from
   `collect_all()` to `a.datas` by hand, with source and target mixed up. They go through `Analysis` now. The next
   failure was a missing `beartype.claw` module; all beartype submodules are listed now.
+  After that tomli's `<hash>__mypyc` module was missing: the spec named the hash of an older tomli. It is looked up now.
 
 Known gap: `fleet_probes/` is not in the bundle, so the cold-start and cold-install probes need a source checkout.
 

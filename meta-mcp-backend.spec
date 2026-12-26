@@ -7,11 +7,16 @@ TAURI_PRODUCTION_PITFALLS.md section E.
 """
 
 import sys
+from pathlib import Path
 
 sys.setrecursionlimit(5000)
 
 from PyInstaller.building.build_main import Analysis, EXE, PYZ
 from PyInstaller.utils.hooks import collect_all, collect_submodules
+
+# mypyc-compiled packages (tomli) import a shared top-level module whose name is a hash that changes
+# with every release, so it is looked up here.
+_mypyc_shared = [p.name.split(".")[0] for s in sys.path for p in Path(s).glob("*__mypyc*.pyd")]
 
 _pydantic_all = []
 try:
@@ -65,10 +70,6 @@ a = Analysis(
         "jwt",
         "pytz",
         "jsonschema",
-        # mypyc shared runtime (top-level hashed .pyd tomli's compiled
-        # modules import; the hash changes per tomli build - re-check
-        # after tomli upgrades if frozen startup complains again).
-        "3c22db458360489351e4__mypyc",
         # FastMCP tasks extra (docket): decorator-time require_docket.
         "docket",
         "docket.worker",
@@ -79,6 +80,7 @@ a = Analysis(
     + _cachetools_hidden
     + _keyvalue_hidden
     + _tomli_hidden
+    + _mypyc_shared
     + _docket_hidden
     + _burner_hidden
     # key_value installs beartype's import hook, which loads its helpers by name.
