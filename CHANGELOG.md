@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- Closing the desktop app left its backend server running, and the next start used that old server, also after
+  an update (fleet BUG-136). The app now stops the whole backend on exit, and at startup removes a server that an
+  earlier run left behind. Dev servers and services on the port are not touched.
+- The desktop app reports when another program holds its port. It used to say "ready" and show the other server.
+- The desktop shell did not compile: `backend.rs` had missing imports.
 - Server generator crashed with `NameError: name 'port' is not defined`, so no server could be scaffolded; the generated
   web app now allows its own default port, 10800.
 - Generated `agentic_*_workflow` tools never sampled: the template passed dict messages and tool names, which FastMCP 3
