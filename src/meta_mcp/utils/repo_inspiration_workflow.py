@@ -51,15 +51,8 @@ def parse_paths_from_sampling(text: str, valid_paths: set[str]) -> list[str]:
 
 
 def extract_sampling_text(reply: object) -> str:
-    if reply is None:
-        return ""
-    text = getattr(reply, "text", None)
-    if text:
-        return str(text)
-    content = getattr(reply, "content", None)
-    if content:
-        return str(content)
-    return str(reply)
+    """Reply text of a SamplingResult; empty when the LLM returned none."""
+    return getattr(reply, "text", None) or ""
 
 
 WORKFLOW_SYNTHESIS_SYSTEM = (

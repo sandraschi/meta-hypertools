@@ -726,19 +726,11 @@ class RepoInspirationService(MetaMCPService):
             if ctx is not None and hasattr(ctx, "sample") and struct_excerpt:
                 try:
                     reply = await ctx.sample(
-                        messages=[
-                            {
-                                "role": "system",
-                                "content": (
-                                    "Pick up to 5 repository file paths to study for the user's goal. "
-                                    "Reply with one path per line. Only paths that appear in the listing."
-                                ),
-                            },
-                            {
-                                "role": "user",
-                                "content": f"Goal: {study_goal}\n\nRepository listing:\n{struct_excerpt}",
-                            },
-                        ],
+                        messages=f"Goal: {study_goal}\n\nRepository listing:\n{struct_excerpt}",
+                        system_prompt=(
+                            "Pick up to 5 repository file paths to study for the user's goal. "
+                            "Reply with one path per line. Only paths that appear in the listing."
+                        ),
                     )
                     picked = parse_paths_from_sampling(extract_sampling_text(reply), valid)[:cap]
                     if picked:
@@ -789,13 +781,8 @@ class RepoInspirationService(MetaMCPService):
             if ctx is not None and hasattr(ctx, "sample") and patterns_text:
                 try:
                     reply = await ctx.sample(
-                        messages=[
-                            {"role": "system", "content": WORKFLOW_SYNTHESIS_SYSTEM},
-                            {
-                                "role": "user",
-                                "content": (f"Goal: {study_goal}\n\nPattern pack excerpt:\n{patterns_text[:20_000]}"),
-                            },
-                        ],
+                        messages=f"Goal: {study_goal}\n\nPattern pack excerpt:\n{patterns_text[:20_000]}",
+                        system_prompt=WORKFLOW_SYNTHESIS_SYSTEM,
                     )
                     sampled = extract_sampling_text(reply).strip()
                     if sampled:

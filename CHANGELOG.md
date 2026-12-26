@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Fixed
+- Server generator crashed with `NameError: name 'port' is not defined`, so no server could be scaffolded; the generated
+  web app now allows its own default port, 10800.
+- Generated `agentic_*_workflow` tools never sampled: the template passed dict messages and tool names, which FastMCP 3
+  rejects (fleet BUG-118). They now return the LLM's text and report unknown tool names.
+- `inspire_repo_workflow` never used the client's LLM for the same reason; an empty reply no longer ends up as
+  `SamplingResult(...)` in the synthesis.
+
 ### Added
 - Windows desktop app (Tauri 2.0 + NSIS): `web_sota/src-tauri/` operator
   shell with embedded PyInstaller backend, kill-both-exes installer hooks,
