@@ -1,0 +1,19 @@
+# Based on mcp-central-docs/templates/pre-commit-config.yaml.template.
+# `just install-hooks` installs the repo's own hook script instead; both run ruff and biome.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.0
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: biome-web
+        name: biome check (web_sota)
+        entry: powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/pre-commit-biome.ps1
+        language: system
+        files: ^web_sota/(.*\.(ts|tsx|js|jsx)|biome\.json)$
+        pass_filenames: false
+        require_serial: true

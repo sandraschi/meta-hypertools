@@ -38,8 +38,9 @@ The generated app is a real SOTA scaffold - `uv sync` + `bun install` +
 | Script | What it does | Help |
 |--------|--------------|------|
 | `mcpb/pack.ps1` | **MCPB pack** - sync src into mcpb/, `uv export` requirements, validate manifest, pack to dist/, inspect. Ships icon.png + 3-4-100 prompts. `just mcpb-pack` | `-?` |
-| `native/build.ps1` | Full Tauri release pipeline: tsc gate, frontend build, PyInstaller sidecar, NSIS installer. `just build-native` | - |
-| `native/build-sidecar.ps1` | PyInstaller backend exe only. `just build-sidecar` | - |
+| `web_sota/src-tauri/build.ps1` | Full Tauri release pipeline: tsc gate, frontend build, PyInstaller sidecar, NSIS installer. `just build-native` | - |
+| `native/build.ps1` | The same for the old `native/` shell, which is not shipped. `just legacy-native-build` | - |
+| `native/build-sidecar.ps1` | PyInstaller backend exe of the old shell only. `just legacy-native-sidecar` | - |
 
 ## Quality gates
 

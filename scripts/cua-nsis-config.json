@@ -1,12 +1,14 @@
 {
-  "product_name": "MetaMCP",
-  "install_dir": "%LOCALAPPDATA%\\MetaMCP",
+  "product_name": "Meta Hypertools",
+  "install_dir": "%LOCALAPPDATA%\\Meta Hypertools",
   "operator_exe": "meta-mcp-native.exe",
-  "backend_process_names": ["meta-mcp-native", "meta_mcp-backend"],
-  "backend_port": 10718,
+  "backend_process_names": ["meta-mcp-native", "meta-mcp-backend"],
+  "backend_port": 11220,
   "health_path": "/health",
-  "frontend_port": 10719,
-  "window_title_re": "MetaMCP",
-  "nsis_glob": "native/target/release/bundle/nsis/MetaMCP_*_x64-setup.exe",
-  "uninstall_registry_filter": "*MetaMCP*"
+  "diagnostics_path": "/api/v1/health/detailed",
+  "feature_smoke_path": "/api/v1/chat/context",
+  "window_title_re": "Meta Hypertools",
+  "nsis_glob": "web_sota/src-tauri/target/release/bundle/nsis/Meta Hypertools_*_x64-setup.exe",
+  "bridge_ok_text": "Connected",
+  "uninstall_registry_filter": "*Meta Hypertools*"
 }
