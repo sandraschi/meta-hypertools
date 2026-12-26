@@ -130,7 +130,9 @@ SKIP = [
     "grpc", "numba", "Cython", "google", "azure", "boto3", "botocore",
     "matplotlib", "PIL", "pandas", "scipy", "sklearn", "onnxruntime",
 ]
-a.binaries = [b for b in a.binaries if not any(s in b[0].lower() for s in SKIP)]
+# Compare the top-level package only: a substring match also drops unrelated files.
+_skip = {s.lower() for s in SKIP}
+a.binaries = [b for b in a.binaries if b[0].replace("\\", "/").split("/")[0].split(".")[0].lower() not in _skip]
 
 pyz = PYZ(a.pure)
 exe = EXE(

@@ -1,6 +1,6 @@
 [package]
 name = "meta-mcp-native"
-version = "0.5.1"
+version = "0.5.2"
 description = "Tauri desktop shell for meta-mcp operator UI"
 edition = "2021"
 

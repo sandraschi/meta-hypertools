@@ -37,7 +37,7 @@ fn dev_backend_path() -> Option<PathBuf> {
     path.exists().then_some(path)
 }
 
-fn log_line(app: &AppHandle, message: &str) {
+pub fn log_line(app: &AppHandle, message: &str) {
     eprintln!("[backend] {message}");
     if let Ok(dir) = app.path().app_log_dir() {
         let _ = fs::create_dir_all(&dir);
@@ -153,9 +153,19 @@ fn port_holder_is_responsive(port: u16) -> bool {
     String::from_utf8_lossy(&buf[..n]).split_whitespace().nth(1) == Some("200")
 }
 
+/// powershell.exe without a console window: the shell has no console of its own, so every
+/// plain call would flash one.
+#[cfg(windows)]
+fn hidden_powershell() -> Command {
+    use std::os::windows::process::CommandExt;
+    let mut command = Command::new("powershell.exe");
+    command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    command
+}
+
 /// Image-scoped kill + poll: kills only `meta-mcp-backend`/`meta-mcp-native`
-/// processes, then polls up to 240s with a re-kill at 5s and a UAC-elevated
-/// escalation at 15s if the port is still occupied.
+/// processes, then polls up to 240s with a re-kill at 5s if
+/// the port is still occupied. No elevated retry: end users must not get a UAC prompt.
 ///
 /// Deliberately does NOT fall back to a blind port-PID kill
 /// (`Get-NetTCPConnection -LocalPort {port} | taskkill /F /PID
@@ -187,16 +197,16 @@ fn free_port(port: u16) -> bool {
              | Where-Object {{ $_.Id -ne {self_pid} }} \
              | ForEach-Object {{ taskkill /F /PID $_.Id /T 2>$null }}"
         );
-        let _ = Command::new("powershell.exe")
+        let _ = hidden_powershell()
             .args(["-NoProfile", "-Command", &img_kill])
             .stdout(Stdio::null()).stderr(Stdio::null())
             .status();
 
         let poll_script = format!(
-            "if (Get-NetTCPConnection -LocalPort {port} -ErrorAction SilentlyContinue) {{ 1 }} else {{ 0 }}"
+            "if (Get-NetTCPConnection -State Listen -LocalPort {port} -ErrorAction SilentlyContinue) {{ 1 }} else {{ 0 }}"
         );
         for i in 0..240 {
-            let output = Command::new("powershell.exe")
+            let output = hidden_powershell()
                 .args(["-NoProfile", "-Command", &poll_script])
                 .stdout(Stdio::piped()).stderr(Stdio::null())
                 .output();
@@ -208,21 +218,8 @@ fn free_port(port: u16) -> bool {
             }
 
             if i == 5 {
-                let _ = Command::new("powershell.exe")
+                let _ = hidden_powershell()
                     .args(["-NoProfile", "-Command", &img_kill])
-                    .status();
-            }
-            if i == 15 {
-                // Elevated retry is still image-scoped only - no blind
-                // port-PID fallback here either, same reasoning as img_kill
-                // above (TAURI_PRODUCTION_PITFALLS.md wslrelay incident).
-                let elevated = format!(
-                    "Start-Process powershell -Verb RunAs -WindowStyle Hidden -ArgumentList \
-                     '-NoProfile -Command \"Stop-Process -Name meta-mcp-backend -Force -ErrorAction SilentlyContinue; \
-                     taskkill /F /IM meta-mcp-backend.exe /T 2>$null\"'"
-                );
-                let _ = Command::new("powershell.exe")
-                    .args(["-NoProfile", "-Command", &elevated])
                     .status();
             }
             thread::sleep(Duration::from_secs(1));
@@ -235,15 +232,62 @@ fn free_port(port: u16) -> bool {
     }
 }
 
-fn stop_managed_child(state: &BackendProcess) {
+/// Stops the backend with its whole process tree: the PyInstaller onefile exe is only a
+/// launcher, and killing it alone leaves the real server running (BUG-136).
+pub fn stop_managed_child(state: &BackendProcess) {
     if let Some(mut child) = state.0.lock().unwrap().take() {
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            // Before kill(): once the launcher is gone, /T cannot find the server through it.
+            let _ = Command::new("taskkill")
+                .args(["/F", "/T", "/PID", &child.id().to_string()])
+                .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+        }
         let _ = child.kill();
         let _ = child.wait();
     }
 }
 
+/// Stops a backend that an earlier run of this app left behind: after a crash, or from a
+/// version that stopped only the launcher (BUG-136). Without this the app would use that old
+/// server, also after an update.
+///
+/// Only processes started from this app's own backend file whose parent has ended count as
+/// left behind. A dev server, a service or a second open window is not touched.
+fn stop_leftover_backend(backend_path: &std::path::Path) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const SCRIPT: &str = "$all = Get-CimInstance Win32_Process; \
+            $left = foreach ($p in $all) { \
+                if ($p.ExecutablePath -ne $env:LEFTOVER_EXE) { continue }; \
+                $parent = $all | Where-Object ProcessId -eq $p.ParentProcessId; \
+                if (-not $parent -or $parent.CreationDate -gt $p.CreationDate) { $p.ProcessId } \
+            }; \
+            foreach ($id in $left) { taskkill.exe /F /T /PID $id }; \
+            if ($left) { Start-Sleep -Milliseconds 500 }";
+        let exe = backend_path.to_string_lossy();
+        let _ = Command::new("powershell.exe")
+            .args(["-NoProfile", "-Command", SCRIPT])
+            .env("LEFTOVER_EXE", exe.strip_prefix(r"\\?\").unwrap_or(&exe))
+            .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+}
+
 pub fn spawn_backend(app: AppHandle, state: &BackendProcess) -> Result<String, String> {
     stop_managed_child(state);
+    // First, or a server left behind by an earlier run would be used below.
+    let backend_path = materialize_backend(&app);
+    if let Ok(path) = &backend_path {
+        stop_leftover_backend(path);
+    }
 
     // Attach to an already-healthy backend instead of killing it - see
     // port_holder_is_responsive's doc comment. A genuinely dead/hung
@@ -253,18 +297,18 @@ pub fn spawn_backend(app: AppHandle, state: &BackendProcess) -> Result<String, S
     if port_holder_is_responsive(BACKEND_PORT) {
         log_line(
             &app,
-            &format!("port {} already serving and responsive - attaching instead of spawning a second backend", BACKEND_PORT),
+            &format!("port {BACKEND_PORT} already serving and responsive - attaching instead of spawning a second backend"),
         );
-        return Ok(format!("Attached to existing backend on port {}", BACKEND_PORT));
+        return Ok(format!("Attached to existing backend on port {BACKEND_PORT}"));
     }
 
     if !free_port(BACKEND_PORT) {
-        let msg = format!("Could not free port {} after 240s - TIME_WAIT not cleared", BACKEND_PORT);
+        let msg = format!("Could not free port {BACKEND_PORT} after 240s - TIME_WAIT not cleared");
         log_line(&app, &msg);
         return Err(msg);
     }
 
-    let backend_path = materialize_backend(&app)?;
+    let backend_path = backend_path?;
     let workdir = app
         .path()
         .executable_dir()
@@ -273,8 +317,8 @@ pub fn spawn_backend(app: AppHandle, state: &BackendProcess) -> Result<String, S
 
     log_line(
         &app,
-        &format!("spawning {} (cwd {}) on port {}",
-            backend_path.display(), workdir.display(), BACKEND_PORT),
+        &format!("spawning {} (cwd {}) on port {BACKEND_PORT}",
+            backend_path.display(), workdir.display()),
     );
 
     let mut command = Command::new(&backend_path);
@@ -314,7 +358,7 @@ pub fn spawn_backend(app: AppHandle, state: &BackendProcess) -> Result<String, S
     // the primary readiness signal (stdout text-matching in
     // watch_backend_stream is a secondary/faster signal but is fragile to
     // buffering and log-format changes; the TCP poll is authoritative).
-    let addr = SocketAddr::from_str(&format!("127.0.0.1:{}", BACKEND_PORT)).unwrap();
+    let addr = SocketAddr::from_str(&format!("127.0.0.1:{BACKEND_PORT}")).unwrap();
     let app_health = app.clone();
     thread::spawn(move || {
         for attempt in 0..30 {
@@ -322,7 +366,7 @@ pub fn spawn_backend(app: AppHandle, state: &BackendProcess) -> Result<String, S
             match TcpStream::connect_timeout(&addr, Duration::from_secs(2)) {
                 Ok(_) => {
                     log_line(&app_health, &format!(
-                        "Backend health check PASSED on port {} (attempt {})", BACKEND_PORT, attempt + 1));
+                        "Backend health check PASSED on port {BACKEND_PORT} (attempt {})", attempt + 1));
                     let _ = app_health.emit("backend-status", "ready");
                     return;
                 }
@@ -333,11 +377,11 @@ pub fn spawn_backend(app: AppHandle, state: &BackendProcess) -> Result<String, S
             }
         }
         log_line(&app_health, &format!(
-            "Backend health check FAILED - not listening on port {} after 30 attempts", BACKEND_PORT));
+            "Backend health check FAILED - not listening on port {BACKEND_PORT} after 30 attempts"));
         let _ = app_health.emit("backend-status", "error: backend not reachable");
     });
 
-    Ok(format!("Backend starting on port {}", BACKEND_PORT))
+    Ok(format!("Backend starting on port {BACKEND_PORT}"))
 }
 
 fn watch_backend_stream<R: std::io::Read + Send + 'static>(stream: R, app: AppHandle) {

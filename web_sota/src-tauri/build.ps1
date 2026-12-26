@@ -10,26 +10,19 @@ New-Item -ItemType Directory -Force -Path $ResourceDir, $DevDir | Out-Null
 
 Write-Host "=== meta-mcp Tauri Release Build ===" -ForegroundColor Cyan
 
-# Step 0: Verify the DEV frontend default still points at the dev backend
-# (10718). The installed app bakes a different port (tauri backend on
-# $BackendPort) via VITE_API_BASE_URL below, so dev default and bake
-# target intentionally differ - do not "fix" that.
-$apiFile = Join-Path $Root "web_sota\src\api\client.ts"
-if (Test-Path $apiFile) {
-    $apiContent = Get-Content $apiFile -Raw
-    if ($apiContent -match "127\.0\.0\.1:(\d+)") {
-        $apiPort = [int]$Matches[1]
-        if ($apiPort -ne 10718) {
-            throw "DEV API base in web_sota/src/api/client.ts points to port $apiPort, expected the dev backend 10718."
-        }
-        Write-Host "  Dev API base port: $apiPort [OK]; Tauri bake target: $BackendPort" -ForegroundColor Green
-    }
+# Step 0: the Rust shell and this script must agree on the installed app's port. The dev default
+# (relative /api through the Vite proxy to 10718) differs on purpose.
+if (-not (Select-String -Path "$PSScriptRoot\src\backend.rs" -SimpleMatch "BACKEND_PORT: u16 = $BackendPort;" -Quiet)) {
+    throw "BACKEND_PORT in src-tauri/src/backend.rs is not $BackendPort"
 }
+$Version = (Get-Content "$PSScriptRoot\tauri.conf.json" -Raw | ConvertFrom-Json).version
 
 # Step 1: TypeScript lint gate + React frontend build (production API base)
 Write-Host "-> [1/4] Building frontend (web_sota)..." -ForegroundColor Yellow
 Push-Location (Join-Path $Root "web_sota")
 Write-Host "  tsc --noEmit..." -ForegroundColor Gray
+npm ci
+if ($LASTEXITCODE -ne 0) { throw "npm ci failed" }
 $tscOut = npx tsc --noEmit 2>&1
 if ($LASTEXITCODE -ne 0) {
     Write-Host $tscOut
@@ -38,6 +31,9 @@ if ($LASTEXITCODE -ne 0) {
 $env:VITE_API_BASE_URL = "http://127.0.0.1:$BackendPort"
 npm run build
 if ($LASTEXITCODE -ne 0) { throw "Frontend build failed" }
+if (-not (Select-String -Path "$Root\web_sota\dist\assets\*.js" -SimpleMatch "127.0.0.1:$BackendPort" -Quiet)) {
+    throw "Frontend bundle does not contain the installed app's port $BackendPort"
+}
 Remove-Item Env:\VITE_API_BASE_URL -ErrorAction SilentlyContinue
 Pop-Location
 
@@ -60,13 +56,8 @@ if (Test-Path $fm) {
     }
 }
 $pyiExe = "$Root\.venv\Scripts\pyinstaller.exe"
-if (-not (Test-Path $pyiExe)) {
-    Write-Host "  pyinstaller missing from project venv - adding as dev dependency" -ForegroundColor Yellow
-    uv add --dev pyinstaller pefile altgraph
-    uv sync
-}
+if (-not (Test-Path $pyiExe)) { throw "pyinstaller missing at $pyiExe - run: uv sync --group dev" }
 Remove-Item "$Root\dist\$BackendExe" -Force -ErrorAction SilentlyContinue
-Get-Process meta-mcp-backend -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 & $pyiExe "$specFile" --clean --noconfirm
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed with exit code $LASTEXITCODE" }
 Pop-Location
@@ -74,46 +65,52 @@ Pop-Location
 # Gate: smoke-test the frozen binary on an ephemeral port (proves serving,
 # not just starting - hits /health and one real JSON route).
 $frozenExe = "$Root\dist\$BackendExe"
-Write-Host "  Smoke-testing frozen binary..." -ForegroundColor Yellow
-$testPort = 11999
-$prevMcpPort = $env:MCP_PORT
-$prevMcpHost = $env:MCP_HOST
-$env:MCP_PORT = "$testPort"
-$env:MCP_HOST = "127.0.0.1"
-$testProc = Start-Process -FilePath $frozenExe -NoNewWindow -PassThru `
-    -RedirectStandardError "$Root\dist\pyi-crash.log"
-# Frozen imports (fastmcp + tool registration) take a while: poll /health
-# up to ~90s instead of a fixed sleep.
-$health = $null
-for ($i = 0; $i -lt 18; $i++) {
-    Start-Sleep -Seconds 5
-    if ($testProc.HasExited) { break }
-    try {
-        $health = Invoke-WebRequest "http://127.0.0.1:$testPort/health" -UseBasicParsing -TimeoutSec 5
-        if ($health.StatusCode -eq 200) { break }
-    } catch {
-        $health = $null
-    }
+Write-Host "  Smoke-testing frozen binary (HTTP)..." -ForegroundColor Yellow
+# Free ephemeral port and real answers: "still alive after 5 s" proved nothing.
+$probe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+$probe.Start(); $testPort = $probe.LocalEndpoint.Port; $probe.Stop()
+$crashLog = "$Root\dist\pyi-crash.log"
+# USERPROFILE: the backend keeps its data in ~/.meta_mcp, and the test must not touch the real one.
+$smokeHome = "$Root\dist\smoke-home"
+New-Item -ItemType Directory -Force -Path $smokeHome | Out-Null
+$smokeEnv = @{ PORT = "$testPort"; META_MCP_TAURI = "1"; MCP_PORT = $null; USERPROFILE = $smokeHome }
+$oldEnv = @{}
+foreach ($k in $smokeEnv.Keys) {
+    $oldEnv[$k] = [Environment]::GetEnvironmentVariable($k)
+    [Environment]::SetEnvironmentVariable($k, $smokeEnv[$k])
 }
+$testProc = Start-Process -FilePath $frozenExe -NoNewWindow -PassThru -RedirectStandardError $crashLog -RedirectStandardOutput "$crashLog.out"
+foreach ($k in $oldEnv.Keys) { [Environment]::SetEnvironmentVariable($k, $oldEnv[$k]) }
+$failure = "no HTTP 200 from /health on port $testPort"
 try {
-    if ($testProc.HasExited) {
-        $crash = Get-Content "$Root\dist\pyi-crash.log" -Raw -ErrorAction SilentlyContinue
-        throw "Frozen binary crashed on launch (exit $($testProc.ExitCode)):`n$crash"
+    for ($i = 0; $i -lt 90 -and -not $testProc.HasExited; $i++) {
+        Start-Sleep -Seconds 1
+        try {
+            $r = Invoke-WebRequest "http://127.0.0.1:$testPort/health" -UseBasicParsing -TimeoutSec 5
+            if ($r.StatusCode -ne 200) { continue }
+        } catch { continue }
+        $caps = Invoke-RestMethod "http://127.0.0.1:$testPort/api/v1/chat/context" -TimeoutSec 15
+        if ([int]$caps.data.tool_count -lt 1) { $failure = "/api/v1/chat/context lists no tools" } else { $failure = $null }
+        break
     }
-    if (-not $health -or $health.StatusCode -ne 200) { throw "Frozen /health never answered on $testPort" }
-    $ctx = Invoke-WebRequest "http://127.0.0.1:$testPort/api/v1/chat/context" -UseBasicParsing -TimeoutSec 15
-    if ($ctx.StatusCode -ne 200) { throw "Frozen chat/context returned $($ctx.StatusCode)" }
-    $errText = Get-Content "$Root\dist\pyi-crash.log" -Raw -ErrorAction SilentlyContinue
-    if ($errText -match "No module named|Traceback \(most recent call last\)") {
-        throw "Frozen binary logged import failure:`n$errText"
-    }
-    Write-Host "  Frozen binary smoke test PASSED (/health + chat/context)" -ForegroundColor Green
 } finally {
-    if (-not $testProc.HasExited) { $testProc.Kill(); $testProc.Dispose() }
-    if ($null -eq $prevMcpPort) { Remove-Item Env:\MCP_PORT -ErrorAction SilentlyContinue } else { $env:MCP_PORT = $prevMcpPort }
-    if ($null -eq $prevMcpHost) { Remove-Item Env:\MCP_HOST -ErrorAction SilentlyContinue } else { $env:MCP_HOST = $prevMcpHost }
-    Remove-Item "$Root\dist\pyi-crash.log" -Force -ErrorAction SilentlyContinue
+    if (-not $testProc.HasExited) { cmd.exe /c "taskkill /F /T /PID $($testProc.Id) >nul 2>&1" }  # /T: the onefile child too
 }
+if ($failure) { throw "Frozen binary smoke failed: ${failure}`n$(Get-Content $crashLog -Raw -ErrorAction SilentlyContinue)" }
+Remove-Item $crashLog, "$crashLog.out" -Force -ErrorAction SilentlyContinue
+Write-Host "  HTTP smoke PASSED (health and /api/v1/chat/context on port $testPort)" -ForegroundColor Green
+
+Write-Host "  Smoke-testing frozen binary (stdio MCP handshake)..." -ForegroundColor Yellow
+$smokeEnv = @{ PORT = $null; MCP_PORT = $null; USERPROFILE = $smokeHome }
+$oldEnv = @{}
+foreach ($k in $smokeEnv.Keys) {
+    $oldEnv[$k] = [Environment]::GetEnvironmentVariable($k)
+    [Environment]::SetEnvironmentVariable($k, $smokeEnv[$k])
+}
+& "$Root\.venv\Scripts\python.exe" "$Root\scripts\smoke_stdio.py" $frozenExe
+$stdioExit = $LASTEXITCODE
+foreach ($k in $oldEnv.Keys) { [Environment]::SetEnvironmentVariable($k, $oldEnv[$k]) }
+if ($stdioExit -ne 0) { throw "Frozen binary failed the stdio MCP handshake" }
 
 # Step 3: Embed in Tauri resources (+ dev fallback) with size gate
 Write-Host "-> [3/4] Embedding backend..." -ForegroundColor Yellow
@@ -143,7 +140,9 @@ Pop-Location
 $distDir = Join-Path $Root "dist"
 New-Item -ItemType Directory -Force -Path $distDir | Out-Null
 $nsisDir = "$PSScriptRoot\target\release\bundle\nsis"
-if (Test-Path $nsisDir) { Copy-Item "$nsisDir\*-setup.exe" "$distDir\" -Force }
+$installer = "$nsisDir\Meta Hypertools_${Version}_x64-setup.exe"
+if (-not (Test-Path $installer)) { throw "Installer not found at $installer" }
+Copy-Item $installer "$distDir\meta_mcp-$Version-setup.exe" -Force
 
 Write-Host "=== Build complete ===" -ForegroundColor Green
-Write-Host "Ship: $nsisDir\*.exe"
+Write-Host "Ship: $distDir\meta_mcp-$Version-setup.exe"
