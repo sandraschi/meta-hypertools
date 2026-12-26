@@ -1,3 +1,4 @@
+import { fetchWhenUp } from "../lib/api";
 import { logger } from "../utils/logger";
 
 /**
@@ -44,7 +45,7 @@ class ApiClient {
     };
 
     try {
-      const response = await fetch(url, config);
+      const response = await fetchWhenUp(url, config);
 
       if (!response.ok) {
         let detail = response.statusText;
@@ -189,7 +190,9 @@ export const api = {
 
   async pruneSessionDocs(
     before: string,
-  ): Promise<ApiResponse<{ deleted: string[]; deleted_count: number; kept_count: number; before: string }>> {
+  ): Promise<
+    ApiResponse<{ deleted: string[]; deleted_count: number; kept_count: number; before: string }>
+  > {
     return apiClient.delete(`/api/v1/session-docs?before=${encodeURIComponent(before)}`);
   },
 

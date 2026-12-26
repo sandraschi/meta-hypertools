@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { JsonView } from "../components/common/JsonView";
+import { API_BASE, fetchWhenUp } from "../lib/api";
 
 interface RepoEntry {
   name: string;
@@ -230,7 +231,7 @@ export function AssfixSOPPage() {
   const fetchRepos = useCallback(async () => {
     setLoading(true);
     try {
-      const resp = await fetch("/api/v1/repos/scan?root=D:\\Dev\\repos&depth=1");
+      const resp = await fetchWhenUp(`${API_BASE}/api/v1/repos/scan?root=D:\\Dev\\repos&depth=1`);
       if (resp.ok) {
         const data = await resp.json();
         const list: RepoEntry[] = (data?.repos ?? data?.data ?? []).map(
@@ -243,7 +244,7 @@ export function AssfixSOPPage() {
         setRepos(list.sort((a: RepoEntry, b: RepoEntry) => a.name.localeCompare(b.name)));
       }
     } catch {
-      const fs = await fetch("/api/v1/tools/execute", {
+      const fs = await fetchWhenUp(`${API_BASE}/api/v1/tools/execute`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ server_id: "metaops", tool: "list_mcp_servers", params: {} }),
@@ -294,7 +295,7 @@ export function AssfixSOPPage() {
     setAssessing(true);
     setAssessmentResult(null);
     try {
-      const resp = await fetch("/api/v1/analysis/repo-status", {
+      const resp = await fetchWhenUp(`${API_BASE}/api/v1/analysis/repo-status`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ repo: selectedRepo, path: `D:\\Dev\\repos\\${selectedRepo}` }),

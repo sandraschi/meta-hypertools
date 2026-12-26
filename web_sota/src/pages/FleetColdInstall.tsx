@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { CheckCircle2, Copy, FileDown, Loader2, Package, Play, RefreshCw, Zap } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { API_BASE, fetchWhenUp } from "../lib/api";
 import {
   type FleetColdInstallRow,
   type FleetStdioSmokeResult,
@@ -38,7 +39,7 @@ type ColdInstallReport = {
   };
 };
 
-const API = "/api/v1/fleet/cold-install";
+const API = `${API_BASE}/api/v1/fleet/cold-install`;
 
 function outcomeStyle(outcome: string): string {
   if (outcome === "preflight_ok" || outcome === "install_ok") {
@@ -77,7 +78,7 @@ export const FleetColdInstall: React.FC = () => {
 
   const fetchReport = useCallback(async () => {
     try {
-      const res = await fetch(`${API}/report`);
+      const res = await fetchWhenUp(`${API}/report`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = (await res.json()) as ColdInstallReport;
       setReport(json);
@@ -125,7 +126,7 @@ export const FleetColdInstall: React.FC = () => {
         mcp_clients: mcpClients.trim(),
         batch_size: mode === "pilot" ? batchSize : 0,
       };
-      const res = await fetch(`${API}/run`, {
+      const res = await fetchWhenUp(`${API}/run`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),

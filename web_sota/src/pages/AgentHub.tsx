@@ -3,9 +3,10 @@ import { Bot, CalendarClock, Loader2, Mail, Play, RefreshCw, Sparkles, Zap } fro
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { JsonView } from "../components/common/JsonView";
+import { API_BASE, fetchWhenUp } from "../lib/api";
 import { asArray, asRecord, asString } from "../utils/apiTypes";
 
-const API = "/api/v1/agent-hub";
+const API = `${API_BASE}/api/v1/agent-hub`;
 
 type Tab = "fritz" | "robofang";
 
@@ -56,7 +57,7 @@ export const AgentHubPage: React.FC = () => {
   const [lastResult, setLastResult] = useState<string | null>(null);
 
   const loadFritz = useCallback(async () => {
-    const res = await fetch(`${API}/fritz`);
+    const res = await fetchWhenUp(`${API}/fritz`);
     if (!res.ok) throw new Error(`Fritz HTTP ${res.status}`);
     const json = await res.json();
     setFritz(asRecord(json.data));
@@ -64,7 +65,7 @@ export const AgentHubPage: React.FC = () => {
   }, []);
 
   const loadRobofang = useCallback(async () => {
-    const res = await fetch(`${API}/robofang`);
+    const res = await fetchWhenUp(`${API}/robofang`);
     if (!res.ok) throw new Error(`RoboFang HTTP ${res.status}`);
     const json = await res.json();
     setRobofang(asRecord(json.data));
@@ -97,7 +98,7 @@ export const AgentHubPage: React.FC = () => {
     setRunning(tool);
     setLastResult(null);
     try {
-      const res = await fetch(`${API}/fritz/coworker`, {
+      const res = await fetchWhenUp(`${API}/fritz/coworker`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tool, deliver: deliverEmail }),
@@ -116,7 +117,7 @@ export const AgentHubPage: React.FC = () => {
     setRunning(routineId);
     setLastResult(null);
     try {
-      const res = await fetch(`${API}/robofang/routine/run`, {
+      const res = await fetchWhenUp(`${API}/robofang/routine/run`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ routine_id: routineId }),

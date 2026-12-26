@@ -1,3 +1,4 @@
+import { fetchWhenUp } from "../lib/api";
 import { logger } from "../utils/logger";
 
 export interface LLMConfig {
@@ -203,7 +204,7 @@ class LLMService {
 
   async getChatContext(): Promise<ChatContext | null> {
     try {
-      const response = await fetch(chatApiUrl("/context"));
+      const response = await fetchWhenUp(chatApiUrl("/context"));
       if (!response.ok) return null;
       const data = await response.json();
       const ctx = (data?.data ?? data) as Partial<ChatContext>;

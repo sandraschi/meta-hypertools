@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
-import { API_BASE } from "../lib/api";
+import { API_BASE, fetchWhenUp } from "../lib/api";
 import type { McpTool } from "../types";
 import type { IntegrationStatus } from "../types";
 
@@ -196,7 +196,7 @@ export function DashboardPage({ servers, tools, onNavigate }: DashboardProps) {
       return;
     }
     setCatalogError(null);
-    fetch(`${API_BASE}/api/v1/mcp/catalog`)
+    fetchWhenUp(`${API_BASE}/api/v1/mcp/catalog`)
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();

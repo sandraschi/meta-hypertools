@@ -22,8 +22,9 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { JsonView } from "../components/common/JsonView";
+import { API_BASE, fetchWhenUp } from "../lib/api";
 
-const API = "/api/v1/fleet/ops";
+const API = `${API_BASE}/api/v1/fleet/ops`;
 
 type OpParam = {
   name: string;
@@ -120,7 +121,7 @@ export function FleetOps() {
 
   const fetchCatalog = useCallback(async () => {
     try {
-      const r = await fetch(`${API}/catalog`);
+      const r = await fetchWhenUp(`${API}/catalog`);
       const j = (await r.json()) as { data?: { scripts?: OpScript[] } };
       const list = j.data?.scripts ?? [];
       setScripts(list);
@@ -141,7 +142,7 @@ export function FleetOps() {
 
   const fetchJobs = useCallback(async () => {
     try {
-      const r = await fetch(`${API}/jobs`);
+      const r = await fetchWhenUp(`${API}/jobs`);
       const j = (await r.json()) as { data?: { jobs?: OpJob[] } };
       const list = j.data?.jobs ?? [];
       setJobs(list);
@@ -153,7 +154,7 @@ export function FleetOps() {
 
   const fetchReports = useCallback(async () => {
     try {
-      const r = await fetch(`${API}/reports`);
+      const r = await fetchWhenUp(`${API}/reports`);
       const j = (await r.json()) as { data?: { reports?: ReportRow[] } };
       setReports(j.data?.reports ?? []);
     } catch {
@@ -184,7 +185,7 @@ export function FleetOps() {
       setError(null);
       const params = formValues[s.id] ?? {};
       try {
-        const r = await fetch(`${API}/jobs`, {
+        const r = await fetchWhenUp(`${API}/jobs`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ script_id: s.id, params }),
@@ -210,7 +211,7 @@ export function FleetOps() {
   const killJob = useCallback(
     async (id: string) => {
       try {
-        await fetch(`${API}/jobs/${id}/kill`, { method: "POST" });
+        await fetchWhenUp(`${API}/jobs/${id}/kill`, { method: "POST" });
         await fetchJobs();
       } catch {
         /* ignore */
@@ -223,7 +224,7 @@ export function FleetOps() {
     async (s: OpScript) => {
       const params = formValues[s.id] ?? {};
       try {
-        const r = await fetch(`${API}/jobs`, {
+        const r = await fetchWhenUp(`${API}/jobs`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ script_id: s.id, params }),
@@ -243,7 +244,7 @@ export function FleetOps() {
 
   const openReport = useCallback(async (name: string) => {
     try {
-      const r = await fetch(`${API}/reports/${name}`);
+      const r = await fetchWhenUp(`${API}/reports/${name}`);
       const j = (await r.json()) as { data?: { name: string; kind: string; content: string } };
       if (j.data) {
         setPreview(j.data);

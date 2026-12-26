@@ -13,9 +13,12 @@ import {
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FleetBadgeFilterChips, FleetStatusBadgeRow } from "../components/FleetStatusBadge";
+import { API_BASE, fetchWhenUp } from "../lib/api";
 import { deriveRuntimeBadges, runtimeMatchesBadgeFilter } from "../utils/fleetStatusBadges";
 import { FleetColdInstall } from "./FleetColdInstall";
 import { FleetStartupProbe } from "./FleetStartupProbe";
+
+const FLEET = `${API_BASE}/api/v1/fleet`;
 
 // Interfaces for our new runtime data
 interface FleetRuntimeData {
@@ -57,12 +60,10 @@ export const FleetDashboard: React.FC = () => {
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
-  const API_BASE = "/api/v1/fleet";
-
   const fetchRuntimeData = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/runtime`);
+      const res = await fetchWhenUp(`${FLEET}/runtime`);
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       const json = await res.json();
       setAuditData(json);
@@ -83,7 +84,7 @@ export const FleetDashboard: React.FC = () => {
   const handleAction = async (action: "start" | "stop", appId: string) => {
     setActionLoading(`${action}-${appId}`);
     try {
-      const res = await fetch(`${API_BASE}/${action}`, {
+      const res = await fetchWhenUp(`${FLEET}/${action}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ app_id: appId }),
