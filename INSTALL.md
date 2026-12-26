@@ -55,11 +55,13 @@ If you prefer not to use `just`:
 
 ## Desktop app (no dev stack needed)
 
-Download `Meta Hypertools_0.5.1_x64-setup.exe` from
+Download `meta_mcp-0.5.2-setup.exe` from
 [Releases](https://github.com/sandraschi/meta-hypertools/releases) and run
 it. The installer bundles the dashboard plus its own backend on port
-11220, so it runs side by side with a dev stack on 10718/10719. First
-launch seeds `.env` from the bundled example. Build it yourself with
+11220, so it runs side by side with a dev stack on 10718/10719. It is unsigned:
+if SmartScreen warns, choose **More info > Run anyway**. Settings such as
+`FLEET_REPOS_ROOT` are read from Windows user environment variables.
+Build it yourself with
 `just build-native`; details in [docs/TAURI.md](docs/TAURI.md).
 
 ---

@@ -1,11 +1,20 @@
-## [Unreleased]
+## [0.5.2] -- 2026-12-26
 
 ### Fixed
 - Closing the desktop app left its backend server running, and the next start used that old server, also after
   an update (fleet BUG-136). The app now stops the whole backend on exit, and at startup removes a server that an
   earlier run left behind. Dev servers and services on the port are not touched.
-- The desktop app reports when another program holds its port. It used to say "ready" and show the other server.
-- The desktop shell did not compile: `backend.rs` had missing imports.
+- Desktop app: Apps Hub, Agent Hub, Fleet Dashboard, Fleet Ops, the probe pages, Logs and Assfix SOP called the
+  dashboard's own address instead of the backend and stayed empty or showed errors.
+- Desktop app: pages opened before the backend is up wait for it instead of staying on an error.
+- Desktop app: helper programs no longer flash windows, the app no longer asks for admin rights when its port is busy,
+  and start errors are written to its log.
+- Desktop app: scheduled tasks are kept in `%USERPROFILE%\.meta_mcp\tasks.json`. They were in the Windows temp folder.
+- `uv sync` failed on machines where uv picks Python 3.14 (`lupa` has no build for it). The checkout now pins 3.13.
+- `just` did not start: some recipes were defined twice.
+- Old `native/` shell (not shipped): it reports when another program holds its port. It used to say "ready" and show
+  the other server.
+- Old `native/` shell (not shipped): it did not compile, `backend.rs` had missing imports.
 - Server generator crashed with `NameError: name 'port' is not defined`, so no server could be scaffolded; the generated
   web app now allows its own default port, 10800.
 - Generated `agentic_*_workflow` tools never sampled: the template passed dict messages and tool names, which FastMCP 3
@@ -14,6 +23,7 @@
   `SamplingResult(...)` in the synthesis.
 
 ### Added
+- `GET /api/v1/request-log`: count and the last 200 requests (method, path, status only), used by the installer test.
 - Windows desktop app (Tauri 2.0 + NSIS): `web_sota/src-tauri/` operator
   shell with embedded PyInstaller backend, kill-both-exes installer hooks,
   backend-status dot + Ctrl+scroll zoom in the dashboard. Operator backend

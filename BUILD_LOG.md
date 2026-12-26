@@ -3,6 +3,24 @@
 Running record for Tauri/NSIS builds (required by the NSIS build gate).
 Newest entry first.
 
+## 2026-12-26 - 0.5.2
+
+Problems found in the checklist run (TAURI_PRODUCTION_PITFALLS A-L) and their fixes:
+
+- BUG-136 was fixed only in the unused `native/` shell. `web_sota/src-tauri`, the shell that ships, has the fix now:
+  process tree stopped on Exit and ExitRequested, leftover backend removed at startup, port check on listeners only.
+- `free_port` opened visible PowerShell windows and, after 15 s, a UAC prompt. All helper calls have CREATE_NO_WINDOW
+  and the elevated retry is gone.
+- Eight dashboard files used relative `/api` addresses, which the webview answers itself. They use `API_BASE` now.
+- `build.ps1` stopped every `meta-mcp-backend` process on the PC by name, tested on the fixed port 11999 and left the
+  onefile child running. It uses a free port, stops only its own process tree, and adds a stdio MCP handshake.
+- Step 0 looked for the port in a file that no longer has one, so it checked nothing. It compares `backend.rs` now.
+- The spec dropped binaries by substring match (`PIL` never matched, `google` could hit others); it compares the
+  top-level package name now.
+- `cua-nsis-config.json` described the old MetaMCP shell and port 10718.
+
+Known gap: `fleet_probes/` is not in the bundle, so the cold-start and cold-install probes need a source checkout.
+
 ## 2026-09-29 - operator port move (11220)
 
 Review note: the operator backend used the dev port 10718, so the

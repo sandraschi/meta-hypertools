@@ -49,12 +49,28 @@ UI is a mock of something else.
 
 ## Quick start
 
-```powershell
-git clone https://github.com/sandraschi/meta-hypertools.git
-cd meta-mcp
-uv sync --group dev
-.\start.ps1
-```
+### Desktop app (Windows 10/11)
+
+Download **`meta_mcp-0.5.2-setup.exe`** from
+[Releases](https://github.com/sandraschi/meta-hypertools/releases/latest), run it,
+launch **Meta Hypertools** from the Start menu. No Python, Node or admin rights
+needed. The installer is unsigned, so Windows SmartScreen may show a warning:
+choose **More info > Run anyway**.
+
+The bundled backend serves `http://127.0.0.1:11220` (dedicated operator port,
+clear of the 10718 dev backend) while the app runs. Settings such as
+`FLEET_REPOS_ROOT` are read from Windows user environment variables. The cold-start
+and cold-install probes need a source checkout. Details and build log:
+[docs/TAURI.md](docs/TAURI.md), [BUILD_LOG.md](BUILD_LOG.md).
+
+### Claude Desktop
+
+Download `meta_mcp-0.5.2.mcpb` from the same release and drag it onto the Claude
+Desktop window. It needs **uv** (`winget install astral-sh.uv`).
+
+### From source
+
+Get the code and start the dev stack: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 | Surface | Address | For |
 |---------|---------|-----|
@@ -64,19 +80,6 @@ uv sync --group dev
 
 Full install paths (per-IDE config, MCPB bundle, troubleshooting):
 [INSTALL.md](INSTALL.md).
-
----
-
-## Desktop app (Windows installer)
-
-Prefer a double-click install over the dev stack: download
-`Meta Hypertools_0.5.1_x64-setup.exe` from
-[Releases](https://github.com/sandraschi/meta-hypertools/releases), run it,
-launch Meta Hypertools. Bundled backend serves `http://127.0.0.1:11220`
-(dedicated operator port, clear of the 10718 dev backend) while the app
-runs; first launch seeds `.env` from the bundled example.
-Details and build log: [docs/TAURI.md](docs/TAURI.md),
-[BUILD_LOG.md](BUILD_LOG.md).
 
 ---
 

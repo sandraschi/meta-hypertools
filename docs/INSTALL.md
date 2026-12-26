@@ -49,7 +49,7 @@ uv sync --group dev
 just build-native
 ```
 
-Installer output: `native/target/release/bundle/nsis/MetaMCP_*-setup.exe`
+Installer output: `dist/meta_mcp-<version>-setup.exe` (from `web_sota/src-tauri/`)
 
 Full pipeline, sidecar lifecycle, and troubleshooting: **[docs/TAURI.md](TAURI.md)**.
 

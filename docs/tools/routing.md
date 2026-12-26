@@ -1,6 +1,6 @@
 # Dynamic routing
 
-> **Version**: 0.5.0 | **MCP tools**: `meta_route_tool`, `meta_search_capabilities`, `meta_routing_status`, `meta_routing_reindex`, `meta_routing_servers`
+> **Version**: 0.5.2 | **MCP tools**: `meta_route_tool`, `meta_search_capabilities`, `meta_routing_status`, `meta_routing_reindex`, `meta_routing_servers`
 
 Lazy-loading proxy for the 130+ MCP server fleet. Resolves tool names to fleet server endpoints via a SQLite capability index, hot-starts sub-servers via subprocess if offline, proxies MCP JSON-RPC calls over HTTP, and returns the result.
 
