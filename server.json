@@ -11,7 +11,7 @@
     {
       "registryType": "mcpb",
       "identifier": "https://github.com/sandraschi/meta-hypertools/releases/download/v0.5.2/meta_mcp-0.5.2.mcpb",
-      "fileSha256": "f18e3bf9b699709e90ed48adc59ac744e14da1672e833a82e8f0eec3512acdd3",
+      "fileSha256": "f6cd64091f31353e79842e052130e705929c13aa5e41c38cd1dcee0577940b06",
       "transport": {
         "type": "stdio"
       }
