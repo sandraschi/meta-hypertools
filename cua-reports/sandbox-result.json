@@ -1,0 +1,76 @@
+{
+  "version": "0.5.2",
+  "installer_sha256": "50072a013b4f8de92153e84e899bf18cbd959251b074674efb8ec038e3cf1d66",
+  "all_passed": true,
+  "finished": true,
+  "cua_all_passed": true,
+  "update_tested": true,
+  "checks": [
+    {
+      "check": "test tools load",
+      "ok": true,
+      "detail": "C:\\py\\Lib\\site-packages\\pywinauto\\keyboard.py:105: SyntaxWarning: invalid escape sequence '\\;'\n  option only affects the behavior of keys matching [-=[]\\;',./a-zA-Z0-9 ].  Note"
+    },
+    {
+      "check": "installed",
+      "ok": true,
+      "detail": "C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Meta Hypertools\\meta-mcp-native.exe"
+    },
+    {
+      "check": "backend file in resources",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "no .env shipped",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "no backend running after install",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "first start: backend answers",
+      "ok": true,
+      "detail": "28.850828647613525 s"
+    },
+    {
+      "check": "first start: backend process found",
+      "ok": true,
+      "detail": "2 x meta-mcp-backend.exe"
+    },
+    {
+      "check": "close: window found",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "close: whole backend stopped",
+      "ok": true,
+      "detail": "0 left"
+    },
+    {
+      "check": "start after a crash: backend answers",
+      "ok": true,
+      "detail": "6.069507598876953 s"
+    },
+    {
+      "check": "start after a crash: old server replaced",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "check": "close after a crash start: backend stopped",
+      "ok": true,
+      "detail": "0 left"
+    },
+    {
+      "check": "uninstall: program files gone",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "finished_at": "2026-12-27T00:38:34.5362188Z"
+}
