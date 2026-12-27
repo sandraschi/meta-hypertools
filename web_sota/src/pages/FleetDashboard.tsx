@@ -170,7 +170,7 @@ export const FleetDashboard: React.FC = () => {
         <div className="glass-panel p-8 bg-red-500/10 border-red-500/20 text-red-200 text-center max-w-md">
           <AlertTriangle className="mx-auto mb-4 text-red-400" size={48} />
           <h3 className="text-xl font-bold mb-2">Fleet Runtime Disconnected</h3>
-          <p className="text-sm opacity-80">{error}</p>
+          <p className="text-sm opacity-80 break-words">{error}</p>
           <button
             type="button"
             onClick={fetchRuntimeData}

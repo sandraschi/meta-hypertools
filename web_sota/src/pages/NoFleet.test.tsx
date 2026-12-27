@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AssessReportsPage } from "./AssessReports";
 import { ConfigAuditPage } from "./ConfigAudit";
 import { FleetDashboard } from "./FleetDashboard";
+import { SessionDocsPage } from "./SessionDocs";
 import { ToolchainsPage } from "./Toolchains";
 
 // What the server answers on a PC without the author's repositories.
@@ -49,5 +50,15 @@ describe("pages on a PC without repositories", () => {
   it("Assess Reports opens without reports", async () => {
     render(<AssessReportsPage />);
     expect(await screen.findByText("Assess Reports")).toBeInTheDocument();
+  });
+
+  it("Session Docs shows the server's reason without a status number", async () => {
+    const detail = "No session docs folder found.";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ detail }), { status: 404 })),
+    );
+    render(<SessionDocsPage />);
+    expect(await screen.findByText(detail)).toBeInTheDocument();
   });
 });

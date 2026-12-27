@@ -2,7 +2,7 @@
 
 ### Fixed
 - Fleet Status and Config Audit crashed, and Assess Reports and Session Docs showed bare errors, on a PC without the
-  author's repositories. They open and say what is missing.
+  author's repositories. They open and say what is missing. Server messages are shown without a status number.
 - Toolchains and the repository list of Assfix SOP called tools or routes that do not exist, so they never worked.
   Applying a preset now asks first, because it replaces the server list of the client.
 - In a small window, page content slid under the header after a click in the menu.

@@ -56,7 +56,9 @@ class ApiClient {
         } catch {
           // response body isn't JSON — use statusText
         }
-        throw new Error(`HTTP ${response.status}: ${detail}`);
+        // A reason written by the server is enough; the number helps only without one
+        const reason = detail !== response.statusText && detail !== "Not Found";
+        throw new Error(reason ? detail : `HTTP ${response.status}: ${detail}`);
       }
 
       const data = await response.json();
