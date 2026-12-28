@@ -1,9 +1,12 @@
 """Sampling through a real client with a sampling handler (fleet BUG-118)."""
 
 import importlib
+import json
+import re
 import sys
 from unittest.mock import AsyncMock
 
+import httpx2 as httpx  # the HTTP client the openai SDK uses
 import pytest
 from fastmcp import Client, FastMCP
 from fastmcp.server.sampling import SamplingResult
@@ -59,6 +62,70 @@ async def test_generated_workflow_names_unknown_tools(generated_server):
     assert out["success"] is False
     assert "no_such_tool" in out["error"]
     assert not seen
+
+
+async def _run_with_servers_own_llm(server, monkeypatch, answer, **arguments):
+    """Call the workflow from a client without sampling; ``answer`` replaces the LLM's network."""
+    handler = server.sampling_handler
+    http = httpx.AsyncClient(transport=httpx.MockTransport(answer))
+    monkeypatch.setattr(handler, "client", handler.client.with_options(http_client=http))
+    async with Client(server) as client:
+        return (await client.call_tool("agentic_bug118_demo_mcp_workflow", arguments)).data
+
+
+def _llm_reply(**message):
+    reason = "tool_calls" if "tool_calls" in message else "stop"
+    choice = {"index": 0, "message": {"role": "assistant", "content": None, **message}, "finish_reason": reason}
+    body = {"id": "x", "object": "chat.completion", "created": 0, "model": "m", "choices": [choice]}
+    return httpx.Response(200, json=body)
+
+
+_CALL_STATUS = [{"id": "c1", "type": "function", "function": {"name": "status", "arguments": "{}"}}]
+
+
+async def test_generated_server_uses_its_own_llm_without_client_sampling(generated_server, monkeypatch):
+    """Fleet BUG-135."""
+    seen = []
+
+    def answer(request):
+        seen.append(json.loads(request.content)["messages"])
+        return _llm_reply(tool_calls=_CALL_STATUS) if len(seen) == 1 else _llm_reply(content="All good.")
+
+    out = await _run_with_servers_own_llm(generated_server, monkeypatch, answer, workflow_prompt="check")
+    assert out["sampling_used"] is True, out
+    assert out["result"] == "All good."
+    assert seen[1][-1]["role"] == "tool"  # the tool ran and its result went back
+
+
+async def test_generated_workflow_stops_at_max_iterations(generated_server, monkeypatch):
+    out = await _run_with_servers_own_llm(
+        generated_server,
+        monkeypatch,
+        lambda request: _llm_reply(tool_calls=_CALL_STATUS),
+        workflow_prompt="loop",
+        max_iterations=2,
+    )
+    assert out["success"] is False
+    assert "2 iterations" in out["error"]
+
+
+async def test_generated_workflow_reports_an_llm_failure(generated_server, monkeypatch):
+    out = await _run_with_servers_own_llm(
+        generated_server,
+        monkeypatch,
+        lambda request: httpx.Response(404, json={"error": {"message": "model not found"}}),
+        workflow_prompt="x",
+    )
+    assert out["sampling_used"] is False
+    assert "model not found" in out["error"]
+
+
+def test_generated_web_app_allows_lan_origins(generated_server):
+    web = importlib.import_module("bug118_demo_mcp.web")
+    pattern = next(m.kwargs["allow_origin_regex"] for m in web.app.user_middleware if "allow_origin_regex" in m.kwargs)
+    for host in ("192.168.1.20", "10.0.0.5", "100.101.102.103"):
+        assert re.fullmatch(pattern, f"http://{host}:10800"), host
+    assert not re.fullmatch(pattern, "http://192.168.1.20.evil.com")
 
 
 async def test_inspire_repo_workflow_uses_the_paths_and_synthesis_from_the_llm(monkeypatch):

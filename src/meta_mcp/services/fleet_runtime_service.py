@@ -378,11 +378,7 @@ class FleetRuntimeService(MetaMCPService):
             try:
                 output = await asyncio.to_thread(subprocess.check_output, ["netstat", "-ano"])
                 output = output.decode()
-                lines = [
-                    line.strip()
-                    for line in output.splitlines()
-                    if "LISTENING" in line and f":{port}" in line
-                ]
+                lines = [line.strip() for line in output.splitlines() if "LISTENING" in line and f":{port}" in line]
                 if not lines:
                     return self.create_response(
                         True,
