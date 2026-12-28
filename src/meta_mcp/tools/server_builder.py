@@ -153,9 +153,9 @@ def _generate_llms_full_txt(server_name: str, package_name: str, description: st
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `{package_name.upper()}_SAMPLING_BASE_URL` | `http://127.0.0.1:11434/v1` | Ollama / LM Studio base URL |
-| `{package_name.upper()}_SAMPLING_MODEL` | `llama3.2` | Model name for sampling |
-| `{package_name.upper()}_SAMPLING_API_KEY` | - | Optional API key for sampling endpoint |
+| `{package_name.upper()}_LLM_BASE_URL` | `http://127.0.0.1:11434/v1` | Ollama / LM Studio base URL |
+| `{package_name.upper()}_LLM_MODEL` | `llama3.2` | Model name for sampling |
+| `{package_name.upper()}_LLM_API_KEY` | - | Optional API key for sampling endpoint |
 | `MCP_PORT` | `10800` | HTTP transport port |
 | `MCP_HOST` | `127.0.0.1` | HTTP transport bind address |
 | `MCP_AGENTIC` | - | Set to `1` to enable CodeMode |
@@ -229,7 +229,7 @@ async def domain_ops(
 ```toml
 [project]
 dependencies = [
-    "fastmcp>=3.2,<4",
+    "fastmcp[openai]>=3.2,<4",
     "prefab-ui>=0.18.0",
     "httpx>=0.27",
     "pydantic>=2.0",
@@ -537,7 +537,7 @@ src/{package_name}/
 
 ## Sampling
 
-Configured via `{package_name.upper()}_SAMPLING_BASE_URL` (default: Ollama on localhost:11434).
+Configured via `{package_name.upper()}_LLM_BASE_URL` (default: Ollama on localhost:11434).
 Also works with LM Studio (`http://localhost:1234/v1`) and any OpenAI-compatible endpoint.
 """,
     }

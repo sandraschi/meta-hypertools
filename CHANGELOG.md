@@ -24,6 +24,11 @@
 - Old `native/` shell (not shipped): it did not compile, `backend.rs` had missing imports.
 - Server generator crashed with `NameError: name 'port' is not defined`, so no server could be scaffolded; the generated
   web app now allows its own default port, 10800.
+- Generated servers had a broken LLM handler of their own, so clients without sampling never got an answer (fleet
+  BUG-135). They now use FastMCP's OpenAI-compatible handler (`fastmcp[openai]`).
+- Generated `agentic_*_workflow` tools ignored `max_iterations` and hid why sampling failed.
+- Generated web apps rejected dashboards opened from a LAN or Tailscale IP address: the CORS pattern was garbled.
+- Generated docs named `*_SAMPLING_*` settings that nothing reads; the real ones are `*_LLM_*`.
 - Generated `agentic_*_workflow` tools never sampled: the template passed dict messages and tool names, which FastMCP 3
   rejects (fleet BUG-118). They now return the LLM's text and report unknown tool names.
 - `inspire_repo_workflow` never used the client's LLM for the same reason; an empty reply no longer ends up as

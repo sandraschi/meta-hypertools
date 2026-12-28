@@ -130,54 +130,28 @@ def get_llm_config() -> LLMProvider:
     return PRESETS["ollama"]
 '''
 
-    files[f"src/{package_name}/sampling.py"] = f'''"""FastMCP sampling handler - delegates to LLM client."""
+    files[f"src/{package_name}/sampling.py"] = f'''"""FastMCP sampling handler for the configured LLM provider."""
 
 from __future__ import annotations
 
-import logging
-from typing import Any
+from fastmcp.client.sampling.handlers.openai import OpenAISamplingHandler
+from openai import AsyncOpenAI
 
-import httpx
-
-from {package_name}.config import get_llm_config
-
-logger = logging.getLogger(__name__)
-
-try:
-    from fastmcp import Context
-except ImportError:
-    from fastmcp.server.context import Context  # type: ignore[attr-defined]
+from {package_name}.config import LLMProvider
 
 
-class SamplingHandler:
-    """Route MCP sampling to the configured LLM provider."""
-
-    def __init__(self) -> None:
-        self._config = get_llm_config()
-
-    async def __call__(
-        self,
-        context: Context,
-        messages: list[dict[str, Any]],
-        tools: list[dict[str, Any]] | None = None,
-    ) -> dict[str, Any]:
-        del context
-        payload: dict[str, Any] = {{"model": self._config.model, "messages": messages}}
-        if tools:
-            payload["tools"] = tools
-
-        headers: dict[str, str] = {{}}
-        if self._config.api_key:
-            headers["Authorization"] = f"Bearer {{self._config.api_key}}"
-
-        async with httpx.AsyncClient(
-            base_url=self._config.base_url,
-            headers=headers,
-            timeout=120.0,
-        ) as client:
-            response = await client.post("/chat/completions", json=payload)
-            response.raise_for_status()
-            return response.json()
+def make_sampling_handler(config: LLMProvider) -> OpenAISamplingHandler:
+    """Return FastMCP's handler for the provider's OpenAI-compatible endpoint."""
+    base_url = config.base_url.rstrip("/")
+    if config.provider == "google" and not base_url.endswith("/openai"):
+        base_url += "/openai"  # Gemini's OpenAI-compatible API lives below the native one
+    client = AsyncOpenAI(
+        base_url=base_url,
+        api_key=config.api_key or "not-needed",  # local servers ignore it, the SDK insists on one
+        timeout=120.0,
+        max_retries=0,
+    )
+    return OpenAISamplingHandler(default_model=config.model, client=client)
 '''
 
     files[f"src/{package_name}/llm_client.py"] = f'''"""Unified LLM client - routes to local or cloud providers."""
@@ -378,7 +352,7 @@ app.add_middleware(
         "https://tauri.localhost",
         "tauri://localhost",
     ],
-    allow_origin_regex=r"https?://(?:[a-zA-Z0-9-]+\\.ts\\.net|.*?\\.tail-[a-f0-9]+\\.ts\\.net|tauri\\.localhost|localhost|127\\.0\\.0\\.1|192\\.168\\.\\d{1, 3}\\.\\d{1, 3}|10\\.\\d{1, 3}\\.\\d{1, 3}\\.\\d{1, 3}|100\\.\\d{1, 3}\\.\\d{1, 3}\\.\\d{1, 3})(?::\\d+)?$|^tauri://localhost$",
+    allow_origin_regex=r"https?://(?:[a-zA-Z0-9-]+\\.ts\\.net|.*?\\.tail-[a-f0-9]+\\.ts\\.net|tauri\\.localhost|localhost|127\\.0\\.0\\.1|192\\.168\\.\\d{{1,3}}\\.\\d{{1,3}}|10\\.\\d{{1,3}}\\.\\d{{1,3}}\\.\\d{{1,3}}|100\\.\\d{{1,3}}\\.\\d{{1,3}}\\.\\d{{1,3}})(?::\\d+)?$|^tauri://localhost$",  # noqa: E501
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -516,7 +490,8 @@ from typing import Optional
 from fastmcp import FastMCP
 
 from {package_name} import __version__
-from {package_name}.sampling import SamplingHandler
+from {package_name}.config import get_llm_config
+from {package_name}.sampling import make_sampling_handler
 
 logger = logging.getLogger(__name__)
 
@@ -539,7 +514,7 @@ class _Singleton:
     def _init(self) -> None:
         if self._initialized:
             return
-        sampling_handler = SamplingHandler()
+        sampling_handler = make_sampling_handler(get_llm_config())
         self.mcp = FastMCP(
             name="{server_name}",
             version=__version__,
@@ -929,6 +904,7 @@ async def agentic_{package_name}_workflow(
         }}
 
     tools = available_tools or ["help", "status"]
+    error = "No MCP context"
     if ctx is not None and hasattr(ctx, "sample"):
         # ctx.sample needs the tools themselves, not their names
         found = {{name: await mcp.get_tool(name) for name in tools}}
@@ -941,23 +917,31 @@ async def agentic_{package_name}_workflow(
                 "sampling_used": False,
             }}
         try:
-            response = await ctx.sample(
-                messages=workflow_prompt,
-                tools=list(found.values()),
-                max_tokens=2048,
-            )
+            messages = workflow_prompt
+            for _ in range(max_iterations):
+                step = await ctx.sample_step(messages, tools=list(found.values()), max_tokens=2048)
+                if not step.is_tool_use:
+                    return {{
+                        "success": True,
+                        "message": "Agentic workflow completed via sampling",
+                        "sampling_used": True,
+                        "result": step.text or "",
+                    }}
+                messages = step.history
             return {{
-                "success": True,
-                "message": "Agentic workflow completed via sampling",
+                "success": False,
+                "message": "Operation failed",
+                "error": f"The model did not finish within {{max_iterations}} iterations",
                 "sampling_used": True,
-                "result": response.text or "",
             }}
         except Exception as exc:
             logger.warning("Sampling failed: %s", exc)
+            error = str(exc) or type(exc).__name__
 
     return {{
         "success": True,
-        "message": "Structured fallback - use a sampling-capable MCP host for full agentic loops",
+        "message": "Structured fallback - use a sampling-capable MCP host or check the server's LLM settings",
+        "error": error,
         "sampling_used": False,
         "suggested_tools": tools,
         "workflow_prompt": workflow_prompt,
@@ -970,7 +954,7 @@ async def agentic_{package_name}_workflow(
 {description}
 
 ## FastMCP 3.4 surface
-- Sampling via `{env_prefix}_SAMPLING_BASE_URL` (Ollama/LM Studio)
+- Sampling via `{env_prefix}_LLM_BASE_URL` (Ollama/LM Studio)
 - `agentic_{package_name}_workflow` for multi-step tasks
 - Prefab: `{status_card_tool}`
 - CodeMode: `--agentic` or `MCP_AGENTIC=1`
@@ -1023,7 +1007,7 @@ requires-python = ">=3.12"
 readme = "README.md"
 license = {{text = "{license_type}"}}
 dependencies = [
-    "fastmcp>=3.2,<4",
+    "fastmcp[openai]>=3.2,<4",
     "prefab-ui>=0.18.0",
     "httpx>=0.27",
     "pydantic>=2.0",
