@@ -1,3 +1,12 @@
+## [Unreleased]
+
+### Fixed
+- **Security: a web page in the browser could make this server act.** Requests that change something now get a 403 when
+  their `Origin` header names a site outside the CORS allow list. Before, a page could start any Python file
+  on the PC through `/api/v1/servers/start`.
+- `/api/v1/servers/start` and the `server_ops` tool only start servers inside the repos folder (`FLEET_REPOS_ROOT`).
+- Starting or stopping a server always reported an error, although the program did start or stop.
+
 ## [0.5.2] -- 2026-12-26
 
 ### Fixed

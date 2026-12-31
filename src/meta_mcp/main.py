@@ -23,6 +23,7 @@ from meta_mcp.auth import wurst_auth_middleware
 from meta_mcp.logging_config import get_logger, setup_logging
 from meta_mcp.logs_router import router as logs_router
 from meta_mcp.mcp_server import app as mcp_app
+from meta_mcp.origin_guard import OriginGuard
 from meta_mcp.request_log import RequestLogMiddleware, snapshot
 from meta_mcp.session_docs_router import router as session_docs_router
 from meta_mcp.standards_router import router as standards_router
@@ -31,6 +32,16 @@ from meta_mcp.telemetry import router as telemetry_router
 # Use the centralized SOTA logging
 setup_logging(log_level="INFO")
 logger = get_logger(__name__)
+
+ALLOWED_ORIGINS = [
+    "http://127.0.0.1:10719",
+    "http://localhost:10719",
+    "http://goliath:10719",
+    "http://tauri.localhost",
+    "https://tauri.localhost",
+    "tauri://localhost",
+]
+ALLOWED_ORIGIN_REGEX = r"https?://(?:[a-zA-Z0-9-]+\.ts\.net|.*?\.tail-[a-f0-9]+\.ts\.net|tauri\.localhost|localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|100\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::\d+)?$|^tauri://localhost$"
 
 # Build MCP ASGI app at module level for lifespan integration
 # route at /mcp matches add_route("/mcp", ...) directly (no mount stripping)
@@ -66,17 +77,11 @@ def create_fastapi_app():
         lifespan=lifespan,
     )
 
+    app.add_middleware(OriginGuard, allow_origins=ALLOWED_ORIGINS, allow_origin_regex=ALLOWED_ORIGIN_REGEX)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[
-            "http://127.0.0.1:10719",
-            "http://localhost:10719",
-            "http://goliath:10719",
-            "http://tauri.localhost",
-            "https://tauri.localhost",
-            "tauri://localhost",
-        ],
-        allow_origin_regex=r"https?://(?:[a-zA-Z0-9-]+\.ts\.net|.*?\.tail-[a-f0-9]+\.ts\.net|tauri\.localhost|localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|100\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::\d+)?$|^tauri://localhost$",
+        allow_origins=ALLOWED_ORIGINS,
+        allow_origin_regex=ALLOWED_ORIGIN_REGEX,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

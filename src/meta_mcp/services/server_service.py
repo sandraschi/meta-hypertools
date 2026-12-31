@@ -1,12 +1,14 @@
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
+from meta_mcp.fleet_paths import repos_root
 from meta_mcp.services.base import MetaMCPService
 
 
@@ -25,7 +27,11 @@ class ServerService(MetaMCPService):
     async def start_server(self, server_path: str, server_type: str = "python") -> dict[str, Any]:
         """Start an MCP server process."""
         try:
-            server_path_obj = Path(server_path)
+            # abspath, not resolve: a network path must be refused before anything contacts it
+            server_path_obj = Path(os.path.abspath(server_path))
+
+            if not server_path_obj.is_relative_to(os.path.abspath(repos_root())):
+                return self.create_response(False, f"Server is outside the repos folder: {server_path}")
 
             if not server_path_obj.exists():
                 return self.create_response(False, f"Server file not found: {server_path}")
@@ -50,7 +56,7 @@ class ServerService(MetaMCPService):
             self.server_status[server_id] = {
                 "status": "starting",
                 "pid": process.pid,
-                "start_time": self.get_timestamp(),
+                "start_time": time.time(),
             }
 
             return self.create_response(
@@ -82,7 +88,7 @@ class ServerService(MetaMCPService):
             del self.running_servers[server_id]
             if server_id in self.server_status:
                 self.server_status[server_id]["status"] = "stopped"
-                self.server_status[server_id]["end_time"] = self.get_timestamp()
+                self.server_status[server_id]["end_time"] = time.time()
 
             return self.create_response(True, f"Server {server_id} stopped successfully")
 
